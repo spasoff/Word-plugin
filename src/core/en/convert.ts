@@ -1,6 +1,7 @@
 import type { Kind, Noun } from '../types';
 import {
-  ConversionError, ParsedNumber, parseDate, parseFraction, parseNumber, parseTime, tokenizeId,
+  ConversionError, ParsedNumber, parseDate, parseFraction, parseIntList, parseNumber,
+  parseNumberWithLetter, parseRoman, parseTime, tokenizeId,
 } from '../parse';
 import { decimalToWords, digitWord, integerToWords, ordinalToWords } from './numbers';
 
@@ -24,7 +25,7 @@ const MONTHS = [
 ];
 
 const SEPARATORS: Record<string, string> = {
-  '.': 'dot', ',': 'comma', '-': 'dash', '/': 'slash', ':': 'colon',
+  '.': '.', ',': ',', '-': 'dash', '/': 'slash', ':': 'colon',
 };
 
 function sign(p: ParsedNumber): string {
@@ -55,6 +56,32 @@ function fractionWord(numerator: string, denominator: string): string {
   return plural ? ord + 's' : ord;
 }
 
+function joinList(items: string[]): string {
+  if (items.length === 1) return items[0];
+  return items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1];
+}
+
+function cardinal(text: string): string {
+  const list = parseIntList(text);
+  if (list) return joinList(list.map((n) => integerToWords(n)));
+  const lettered = parseNumberWithLetter(text);
+  if (lettered) return `${integerToWords(lettered.digits)}, letter "${lettered.letter}"`;
+  const p = parseNumber(text);
+  return sign(p) + decimalToWords(p.int, p.frac);
+}
+
+function ordinal(text: string): string {
+  const roman = parseRoman(text);
+  if (roman !== null) return ordinalToWords(String(roman));
+  const list = parseIntList(text);
+  if (list) return joinList(list.map((n) => ordinalToWords(n)));
+  const lettered = parseNumberWithLetter(text);
+  if (lettered) return `${ordinalToWords(lettered.digits)}-"${lettered.letter}"`;
+  const p = parseNumber(text);
+  if (p.frac) throw new ConversionError('An ordinal number cannot have decimals.');
+  return ordinalToWords(p.int);
+}
+
 function idToWords(text: string, digitByDigit: boolean): string {
   return tokenizeId(text)
     .map((t) => {
@@ -69,10 +96,10 @@ function idToWords(text: string, digitByDigit: boolean): string {
 
 export function convertEn(text: string, kind: Kind): string {
   switch (kind) {
-    case 'number': {
-      const p = parseNumber(text);
-      return sign(p) + decimalToWords(p.int, p.frac);
-    }
+    case 'number':
+      return cardinal(text);
+    case 'ordinal':
+      return ordinal(text);
     case 'percent': case 'meter': case 'sqm': case 'cubic': case 'decare':
       return measure(parseNumber(text), MEASURES[kind]);
     case 'eur': case 'bgn': case 'usd':

@@ -25,8 +25,13 @@ describe('English conversions', () => {
     ['fraction', '3/4', 'three quarters'],
     ['fraction', '2/3', 'two thirds'],
     ['fractionOver', '3/4', 'three over four'],
-    ['id', '68134.4082.125', 'sixty-eight thousand one hundred and thirty-four dot four thousand and eighty-two dot one hundred and twenty-five'],
+    ['id', '68134.4082.125', 'sixty-eight thousand one hundred and thirty-four . four thousand and eighty-two . one hundred and twenty-five'],
     ['idDigits', '12-05', 'one two dash zero five'],
+    ['ordinal', '13', 'thirteenth'],
+    ['ordinal', 'III', 'third'],
+    ['ordinal', '42A', 'forty-second-"A"'],
+    ['number', '42A', 'forty-two, letter "A"'],
+    ['number', '19, 20', 'nineteen and twenty'],
   ] as const)('%s %s', (kind, input, words) => {
     expect(en(input, kind)).toBe(words);
   });
@@ -63,6 +68,7 @@ describe('detectKind', () => {
     ['12.03.2025', 'date'],
     ['14:30', 'time'],
     ['3/4', 'fraction'],
+    ['III', 'ordinal'],
     ['68134.4082.125', 'id'],
     ['1.250.000', 'number'],
     ['1250', 'number'],

@@ -122,3 +122,32 @@ export function tokenizeId(raw: string): IdToken[] {
   }
   return tokens;
 }
+
+const ROMAN: Record<string, number> = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };
+
+/** "III" -> 3, "XIV" -> 14. Returns null when the text is not a Roman numeral. */
+export function parseRoman(raw: string): number | null {
+  const s = raw.trim().toUpperCase();
+  if (!/^[IVXLCDM]+$/.test(s)) return null;
+  let total = 0;
+  for (let i = 0; i < s.length; i++) {
+    const v = ROMAN[s[i]];
+    const next = ROMAN[s[i + 1]] ?? 0;
+    total += v < next ? -v : v;
+  }
+  return total > 0 ? total : null;
+}
+
+/** "13, 14, 21" -> ["13", "14", "21"]; null when the text is not a list of whole numbers. */
+export function parseIntList(raw: string): string[] | null {
+  const s = raw.trim();
+  // A space after the comma tells a list ("13, 14") from a decimal ("13,14").
+  if (!/^\d+(\s*[,;]\s+\d+)+$/.test(s)) return null;
+  return s.split(/\s*[,;]\s*/).map((n) => n.replace(/^0+(?=\d)/, ''));
+}
+
+/** "42А", "42 А", "42-А" -> { digits: "42", letter: "А" }. */
+export function parseNumberWithLetter(raw: string): { digits: string; letter: string } | null {
+  const m = raw.trim().match(/^(\d+)\s*-?\s*([A-Za-zА-Яа-я])$/);
+  return m ? { digits: m[1], letter: m[2].toUpperCase() } : null;
+}

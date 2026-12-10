@@ -4,7 +4,7 @@ import type { Kind, Lang } from './types';
 
 export { ConversionError, parseNumber } from './parse';
 export type { Kind, Lang } from './types';
-export { KINDS } from './types';
+export { KINDS, bracketed } from './types';
 
 /** Adding a language = adding one converter here. */
 const CONVERTERS: Record<Lang, (text: string, kind: Kind) => string> = {
@@ -33,6 +33,7 @@ export function detectKind(text: string): Kind {
   if (/^\d{1,2}\.\d{1,2}\.\d{4}/.test(t)) return 'date';
   if (/^\d{1,2}:\d{2}$/.test(t)) return 'time';
   if (/^\d+\s*\/\s*\d+$/.test(t)) return 'fraction';
+  if (/^[ivxlcdm]+$/.test(t)) return 'ordinal';
   if (/^\d{1,3}([.\s\u00a0]\d{3})+(,\d+)?$/.test(t)) return 'number';
   if (/^\d+(\.\d+){2,}$/.test(t) || /^\d+[-/]\d+/.test(t)) return 'id';
   if (/\d\s*(м|m)\.?$/.test(t)) return 'meter';

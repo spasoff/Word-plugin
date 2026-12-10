@@ -165,5 +165,9 @@ export function decimalToWords(int: string, frac: string, gender: Gender = 'n'):
   const numerator = frac.replace(/^0+/, '') || '0';
   const [one, many] = FRACTION_UNITS[frac.length - 1];
   const unit = numerator === '1' ? one : many;
-  return `${integerToWords(int, 'n')} цяло и ${integerToWords(numerator, 'f')} ${unit}`;
+  const fracWords = integerToWords(numerator, 'f');
+  // Avoid a double "и": "нула цяло седемстотин четиридесет и една хилядни",
+  // but "деветдесет и осем цяло и шестнадесет стотни".
+  const joiner = fracWords.includes(' и ') ? ' цяло ' : ' цяло и ';
+  return `${integerToWords(int, 'n')}${joiner}${fracWords} ${unit}`;
 }

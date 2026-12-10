@@ -2,7 +2,8 @@ export type Lang = 'bg' | 'en';
 
 /** What the selected text is. Each kind maps to one ribbon button. */
 export type Kind =
-  | 'number'      // Число: 125,50 -> сто двадесет и пет цяло и петдесет стотни
+  | 'number'      // Число: 125,50 -> сто двадесет и пет цяло и петдесет стотни; 13, 14 -> списък; 42А
+  | 'ordinal'     // Поредно: 13 -> тринадесети, III -> трети, 42А -> четиридесет и втори-„А“
   | 'percent'     // %
   | 'eur' | 'bgn' | 'usd'
   | 'meter' | 'sqm' | 'cubic' | 'decare'
@@ -14,7 +15,7 @@ export type Kind =
   | 'idDigits';   // 68134.4082.125, digit by digit
 
 export const KINDS: Kind[] = [
-  'number', 'percent', 'eur', 'bgn', 'usd', 'meter', 'sqm', 'cubic', 'decare',
+  'number', 'ordinal', 'percent', 'eur', 'bgn', 'usd', 'meter', 'sqm', 'cubic', 'decare',
   'date', 'time', 'fraction', 'fractionOver', 'id', 'idDigits',
 ];
 
@@ -22,4 +23,9 @@ export const KINDS: Kind[] = [
 export interface Noun {
   one: string;   // after exactly 1
   many: string;  // after any other number, and after decimals
+}
+
+/** Text to insert right after the selected number: "98,16" -> "98,16 (деветдесет и осем …)". */
+export function bracketed(words: string): string {
+  return ` (${words})`;
 }
