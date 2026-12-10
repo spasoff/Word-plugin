@@ -22,6 +22,10 @@
           <span id="kind-chip" class="chip"></span>
         </div>
         <p id="preview" class="preview empty"></p>
+        <div id="choices" class="choices" hidden>
+          <button id="choose-all" class="secondary"></button>
+          <button id="choose-narrow" class="secondary"></button>
+        </div>
         <button id="apply" class="primary" disabled>Приложи</button>
         <p id="shortcut" class="hint"></p>
         <p id="status" class="status" role="status"></p>
@@ -36,6 +40,14 @@
           <button data-lang="bg">Български</button>
           <button data-lang="en">English</button>
         </div>
+      </section>
+      <section class="setting">
+        <h2 id="choice-label">Неясно число</h2>
+        <label class="switch-row">
+          <span id="choice-text">Предлагай избор („Цялото“ / „Само това“)</span>
+          <input type="checkbox" id="offer-choice" role="switch" />
+        </label>
+        <p id="choice-hint" class="hint left"></p>
       </section>
       <section class="setting">
         <h2 id="default-label">Формат за число без символ</h2>

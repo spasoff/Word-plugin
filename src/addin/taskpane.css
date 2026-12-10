@@ -72,3 +72,8 @@ select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-ra
 .row { display: flex; gap: 8px; }
 button:focus-visible, select:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 .version { font-size: 11px; color: var(--muted); text-align: center; }
+.choices { display: flex; gap: 6px; margin-bottom: 8px; }
+.choices button { flex: 1; font-size: 13px; padding: 7px 6px; border-color: var(--gold); }
+.choices button:hover { background: #fff8e6; }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; cursor: pointer; }
+.switch-row input { width: 36px; height: 20px; accent-color: var(--navy); cursor: pointer; }

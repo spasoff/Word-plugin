@@ -9,13 +9,13 @@ const KEY = 'numwords.v1';
 /** 'last' = suggest the format used last time for a bare number. */
 export type DefaultKind = 'last' | Kind;
 
-interface State { lastKind?: Kind; lang: Lang; defaultKind: DefaultKind }
+interface State { lastKind?: Kind; lang: Lang; defaultKind: DefaultKind; offerChoice: boolean }
 
 function read(): State {
   try {
-    return { lang: 'bg', defaultKind: 'last', ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    return { lang: 'bg', defaultKind: 'last', offerChoice: true, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
   } catch {
-    return { lang: 'bg', defaultKind: 'last' };
+    return { lang: 'bg', defaultKind: 'last', offerChoice: true };
   }
 }
 
@@ -31,6 +31,9 @@ export const state = {
   set lastKind(kind: Kind | undefined) { write({ lastKind: kind }); },
   get lang(): Lang { return read().lang; },
   set lang(lang: Lang) { write({ lang }); },
+  /** Offer "whole / only this" buttons when the number under the cursor is unclear. */
+  get offerChoice(): boolean { return read().offerChoice; },
+  set offerChoice(on: boolean) { write({ offerChoice: on }); },
   get defaultKind(): DefaultKind { return read().defaultKind; },
   set defaultKind(kind: DefaultKind) { write({ defaultKind: kind }); },
   /** The format to fall back on for a bare number. */
