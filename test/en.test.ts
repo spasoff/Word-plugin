@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { convert, detectKind, parseNumber } from '../src/core';
+import { convert, detectKind, parseNumber, suggestKind } from '../src/core';
 
 const en = (text: string, kind: Parameters<typeof convert>[1]) => convert(text, kind, 'en');
 
@@ -74,5 +74,20 @@ describe('detectKind', () => {
     ['1250', 'number'],
   ])('%s -> %s', (text, kind) => {
     expect(detectKind(text)).toBe(kind);
+  });
+});
+
+describe('suggestKind', () => {
+  it('repeats the last choice for a bare number', () => {
+    expect(suggestKind('39 024,83', 'eur')).toBe('eur');
+    expect(suggestKind('98,16', 'sqm')).toBe('sqm');
+  });
+  it('lets symbols in the text win over the last choice', () => {
+    expect(suggestKind('25%', 'eur')).toBe('percent');
+    expect(suggestKind('$1000', 'eur')).toBe('usd');
+  });
+  it('falls back when the last choice does not fit', () => {
+    expect(suggestKind('1250', 'date')).toBe('number');
+    expect(suggestKind('1250')).toBe('number');
   });
 });

@@ -39,3 +39,19 @@ export function detectKind(text: string): Kind {
   if (/\d\s*(м|m)\.?$/.test(t)) return 'meter';
   return 'number';
 }
+
+/**
+ * Suggests the kind to use for a new selection ("Suggestion Format").
+ * Symbols in the text win ("$", "%", "кв.м."...). A bare number like "39 024,83" gets
+ * the kind the user chose last time, if it can be read that way; otherwise "number".
+ */
+export function suggestKind(text: string, lastKind?: Kind, lang: Lang = 'bg'): Kind {
+  const detected = detectKind(text);
+  if (detected !== 'number' || !lastKind || lastKind === 'number') return detected;
+  try {
+    convert(text, lastKind, lang);
+    return lastKind;
+  } catch {
+    return detected;
+  }
+}
