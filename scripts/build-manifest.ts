@@ -10,7 +10,7 @@ import { APPLY_ACTION, APPLY_KEY, FORMATS, TOGGLE_LANG_ACTION, type Format } fro
 
 const BASE = (process.env.BASE_URL ?? 'https://localhost:3000').replace(/\/$/, '');
 const OUT = process.argv[2] ?? 'manifest.xml';
-const VERSION = '0.2.0.0';
+const VERSION = '1.0.0.0'; // Office requires 1.0 or higher
 const ID = 'df38cf77-2704-4706-9838-fb9e42994ede';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
