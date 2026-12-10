@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Цифри с думи</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <script type="module" src="./main.ts"></script>
+</head>
+<body>
+  <main id="app">
+    <header>
+      <img src="assets/logo-32.png" alt="" width="28" height="28" />
+      <h1 id="title">Цифри с думи</h1>
+    </header>
+
+    <section class="card" aria-labelledby="suggestion-label">
+      <h2 id="suggestion-label">Предложение</h2>
+      <div id="selected" class="selected"></div>
+      <select id="kind" aria-label="Формат"></select>
+      <p id="preview" class="preview empty"></p>
+      <button id="apply" class="primary" disabled>Приложи</button>
+      <p id="shortcut" class="hint"></p>
+      <p id="status" class="status" role="status"></p>
+    </section>
+
+    <section aria-labelledby="formats-label">
+      <h2 id="formats-label">Всички формати</h2>
+      <div id="formats" class="formats"></div>
+    </section>
+
+    <footer>
+      <span id="lang-label">Език на думите</span>
+      <div class="lang" role="group">
+        <button data-lang="bg">БГ</button>
+        <button data-lang="en">EN</button>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

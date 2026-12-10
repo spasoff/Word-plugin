@@ -1,0 +1,149 @@
+{
+  "actions": [
+    {
+      "id": "ApplySuggestion",
+      "type": "ExecuteFunction",
+      "name": "Приложи предложението"
+    },
+    {
+      "id": "ConvertNumber",
+      "type": "ExecuteFunction",
+      "name": "С думи: Число"
+    },
+    {
+      "id": "ConvertOrdinal",
+      "type": "ExecuteFunction",
+      "name": "С думи: Поредно"
+    },
+    {
+      "id": "ConvertPercent",
+      "type": "ExecuteFunction",
+      "name": "С думи: Процент"
+    },
+    {
+      "id": "ConvertFraction",
+      "type": "ExecuteFunction",
+      "name": "С думи: Дроб"
+    },
+    {
+      "id": "ConvertEur",
+      "type": "ExecuteFunction",
+      "name": "С думи: Евро"
+    },
+    {
+      "id": "ConvertBgn",
+      "type": "ExecuteFunction",
+      "name": "С думи: Лева"
+    },
+    {
+      "id": "ConvertUsd",
+      "type": "ExecuteFunction",
+      "name": "С думи: Долари"
+    },
+    {
+      "id": "ConvertMeter",
+      "type": "ExecuteFunction",
+      "name": "С думи: Метри"
+    },
+    {
+      "id": "ConvertSqm",
+      "type": "ExecuteFunction",
+      "name": "С думи: Кв.м."
+    },
+    {
+      "id": "ConvertDate",
+      "type": "ExecuteFunction",
+      "name": "С думи: Дата"
+    },
+    {
+      "id": "ConvertTime",
+      "type": "ExecuteFunction",
+      "name": "С думи: Час"
+    },
+    {
+      "id": "ConvertId",
+      "type": "ExecuteFunction",
+      "name": "С думи: Идентификатор"
+    }
+  ],
+  "shortcuts": [
+    {
+      "action": "ApplySuggestion",
+      "key": {
+        "default": "Ctrl+Alt+Shift+A"
+      }
+    },
+    {
+      "action": "ConvertNumber",
+      "key": {
+        "default": "Ctrl+Alt+Shift+N"
+      }
+    },
+    {
+      "action": "ConvertOrdinal",
+      "key": {
+        "default": "Ctrl+Alt+Shift+O"
+      }
+    },
+    {
+      "action": "ConvertPercent",
+      "key": {
+        "default": "Ctrl+Alt+Shift+P"
+      }
+    },
+    {
+      "action": "ConvertFraction",
+      "key": {
+        "default": "Ctrl+Alt+Shift+F"
+      }
+    },
+    {
+      "action": "ConvertEur",
+      "key": {
+        "default": "Ctrl+Alt+Shift+E"
+      }
+    },
+    {
+      "action": "ConvertBgn",
+      "key": {
+        "default": "Ctrl+Alt+Shift+L"
+      }
+    },
+    {
+      "action": "ConvertUsd",
+      "key": {
+        "default": "Ctrl+Alt+Shift+U"
+      }
+    },
+    {
+      "action": "ConvertMeter",
+      "key": {
+        "default": "Ctrl+Alt+Shift+M"
+      }
+    },
+    {
+      "action": "ConvertSqm",
+      "key": {
+        "default": "Ctrl+Alt+Shift+K"
+      }
+    },
+    {
+      "action": "ConvertDate",
+      "key": {
+        "default": "Ctrl+Alt+Shift+D"
+      }
+    },
+    {
+      "action": "ConvertTime",
+      "key": {
+        "default": "Ctrl+Alt+Shift+T"
+      }
+    },
+    {
+      "action": "ConvertId",
+      "key": {
+        "default": "Ctrl+Alt+Shift+I"
+      }
+    }
+  ]
+}

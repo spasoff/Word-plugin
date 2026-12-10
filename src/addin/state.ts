@@ -1,0 +1,37 @@
+import type { Kind, Lang } from '../core';
+
+/**
+ * Settings shared by the ribbon, the shortcuts and the task pane.
+ * localStorage is per add-in origin, so all of them see the same values.
+ */
+const KEY = 'numwords.v1';
+
+interface State { lastKind?: Kind; lang: Lang }
+
+function read(): State {
+  try {
+    return { lang: 'bg', ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+  } catch {
+    return { lang: 'bg' };
+  }
+}
+
+function write(patch: Partial<State>): void {
+  localStorage.setItem(KEY, JSON.stringify({ ...read(), ...patch }));
+  listeners.forEach((l) => l());
+}
+
+const listeners = new Set<() => void>();
+
+export const state = {
+  get lastKind(): Kind | undefined { return read().lastKind; },
+  set lastKind(kind: Kind | undefined) { write({ lastKind: kind }); },
+  get lang(): Lang { return read().lang; },
+  set lang(lang: Lang) { write({ lang }); },
+  onChange(listener: () => void): void { listeners.add(listener); },
+};
+
+// Another runtime (ribbon without shared runtime) changed the settings.
+window.addEventListener('storage', (e) => {
+  if (e.key === KEY) listeners.forEach((l) => l());
+});

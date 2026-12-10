@@ -1,0 +1,38 @@
+:root {
+  --ink: #1b2a3a;
+  --navy: #1f3a5f;
+  --gold: #c8a24a;
+  --paper: #f7f5f0;
+  --line: #e2ddd2;
+  --muted: #6b7280;
+  --error: #b42318;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { padding: 14px; display: flex; flex-direction: column; gap: 16px; }
+header { display: flex; align-items: center; gap: 10px; }
+h1 { font-size: 18px; margin: 0; color: var(--navy); font-weight: 600; }
+h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+.card { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: 8px; padding: 12px; }
+.selected { font-family: Georgia, "Times New Roman", serif; font-size: 18px; color: var(--navy); min-height: 1.2em; margin-bottom: 8px; word-break: break-all; }
+select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; background: #fff; }
+.preview { font-family: Georgia, "Times New Roman", serif; font-size: 15px; line-height: 1.4; margin: 10px 0; }
+.preview.empty { color: var(--muted); font-family: inherit; font-size: 13px; }
+.preview.error, .status.error { color: var(--error); }
+.primary { width: 100%; padding: 10px; border: 0; border-radius: 6px; background: var(--navy); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.primary:hover:not(:disabled) { background: #16304f; }
+.primary:disabled { opacity: .45; cursor: default; }
+.hint { font-size: 12px; color: var(--muted); text-align: center; margin: 6px 0 0; }
+.status { font-size: 12px; margin: 6px 0 0; min-height: 1em; color: #1a7f37; }
+.formats { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.format { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; background: #fff; border: 1px solid var(--line); border-radius: 6px; font: inherit; font-size: 12px; cursor: pointer; color: var(--ink); }
+.format:hover { border-color: var(--gold); }
+.format img { width: 24px; height: 24px; }
+footer { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.lang { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.lang button { border: 0; background: #fff; padding: 4px 10px; font: inherit; cursor: pointer; }
+.lang button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
