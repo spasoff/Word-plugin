@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Цифри с думи</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <script type="module" src="./main.ts"></script>
+</head>
+<body>
+  <main id="app">
+    <header>
+      <img src="assets/logo-32.png" alt="" width="24" height="24" />
+      <h1 id="title">Цифри с думи</h1>
+      <button id="settings-toggle" class="icon-button" aria-expanded="false" title="Настройки">⚙</button>
+    </header>
+
+    <div id="main-view">
+      <section class="card" aria-live="polite">
+        <div class="card-head">
+          <span id="selected" class="selected"></span>
+          <span id="kind-chip" class="chip"></span>
+        </div>
+        <p id="preview" class="preview empty"></p>
+        <button id="apply" class="primary" disabled>Приложи</button>
+        <p id="shortcut" class="hint"></p>
+        <p id="status" class="status" role="status"></p>
+      </section>
+      <div id="formats" class="tiles"></div>
+    </div>
+
+    <div id="settings-view" hidden>
+      <section class="setting">
+        <h2 id="lang-label">Основен език</h2>
+        <div class="segmented" role="group">
+          <button data-lang="bg">Български</button>
+          <button data-lang="en">English</button>
+        </div>
+      </section>
+      <section class="setting">
+        <h2 id="default-label">Формат за число без символ</h2>
+        <select id="default-kind"></select>
+        <p id="default-hint" class="hint left"></p>
+      </section>
+      <section class="setting">
+        <h2 id="shortcuts-label">Клавишни комбинации</h2>
+        <p id="shortcuts-hint" class="hint left"></p>
+        <div id="shortcuts" class="shortcuts"></div>
+        <div class="row">
+          <button id="shortcuts-save" class="primary small">Запази</button>
+          <button id="shortcuts-reset" class="secondary small">По подразбиране</button>
+        </div>
+        <p id="shortcuts-status" class="status" role="status"></p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

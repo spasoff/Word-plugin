@@ -1,0 +1,307 @@
+/* global Office */
+import './taskpane.css';
+import { ConversionError, type Kind, type Lang } from '../core';
+import { APPLY_ACTION, FORMATS, TOGGLE_LANG_ACTION, defaultShortcuts, formatOf } from './formats';
+import { comboFromEvent, conflicts, currentShortcuts, saveShortcuts, shortcutsSupported } from './shortcuts';
+import { state, type DefaultKind } from './state';
+import { convertSelection, preview, readSelection, suggestion } from './word';
+
+const UI = {
+  bg: {
+    title: 'Цифри с думи',
+    settings: 'Настройки',
+    hint: 'Маркирайте число в документа.',
+    apply: 'Приложи',
+    applyKey: (k: string | null) => (k ? `или ${k}` : ''),
+    done: 'Добавено.',
+    lang: 'Основен език',
+    defaultKind: 'Формат за число без символ',
+    defaultHint: 'Когато маркираното число няма $, €, лв., % или кв.м., се предлага този формат.',
+    last: 'Последно използван',
+    shortcuts: 'Клавишни комбинации',
+    shortcutsHint: 'Щракнете в полето и натиснете новата комбинация (Ctrl или Alt + буква).',
+    shortcutsUnsupported: 'Тази версия на Word не поддържа клавишни комбинации за добавки. Нужен е Microsoft 365 или Word 2408+.',
+    applyAction: 'Приложи предложението',
+    save: 'Запази',
+    reset: 'По подразбиране',
+    saved: 'Запазено.',
+    inUse: (c: string) => `${c} вече се използва от Word или друга добавка.`,
+  },
+  en: {
+    title: 'Numbers to words',
+    settings: 'Settings',
+    hint: 'Select a number in the document.',
+    apply: 'Apply',
+    applyKey: (k: string | null) => (k ? `or ${k}` : ''),
+    done: 'Inserted.',
+    lang: 'Main language',
+    defaultKind: 'Format for a number without a symbol',
+    defaultHint: 'Used when the selected number has no $, €, %, or unit next to it.',
+    last: 'Last used',
+    shortcuts: 'Keyboard shortcuts',
+    shortcutsHint: 'Click a field and press the new combination (Ctrl or Alt + a letter).',
+    shortcutsUnsupported: 'This version of Word does not support add-in shortcuts. Microsoft 365 or Word 2408+ is needed.',
+    applyAction: 'Apply the suggestion',
+    save: 'Save',
+    reset: 'Defaults',
+    saved: 'Saved.',
+    inUse: (c: string) => `${c} is already used by Word or another add-in.`,
+  },
+};
+
+let currentText = '';
+let currentKind: Kind | undefined;
+let shortcutMap: Record<string, string | null> = defaultShortcuts();
+
+const $ = (id: string) => document.getElementById(id)!;
+const t = () => UI[state.lang];
+
+function message(err: unknown): string {
+  if (err instanceof ConversionError || err instanceof Error) return err.message;
+  return String(err);
+}
+
+function setStatus(id: string, text: string, isError = false): void {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = text;
+  el.className = isError ? 'status error' : 'status';
+}
+
+/** Runs a conversion from the ribbon, a shortcut or the pane, and remembers the format. */
+async function run(kind: Kind): Promise<void> {
+  try {
+    await convertSelection(kind, state.lang);
+    state.lastKind = kind;
+    setStatus('status', t().done);
+  } catch (err) {
+    setStatus('status', message(err), true);
+    throw err;
+  }
+}
+
+async function applySuggestion(): Promise<void> {
+  const { text } = await readSelection();
+  await run(suggestion(text, state.preferredKind, state.lang));
+}
+
+/** Ribbon buttons and keyboard shortcuts call these by id (manifest.xml, shortcuts.json). */
+function registerActions(): void {
+  const wrap = (fn: () => Promise<void>) => async (event?: Office.AddinCommands.Event) => {
+    try {
+      await fn();
+    } catch {
+      /* the pane shows the error */
+    } finally {
+      event?.completed();
+    }
+  };
+  for (const f of FORMATS) Office.actions.associate(f.action, wrap(() => run(f.kind)));
+  Office.actions.associate(APPLY_ACTION, wrap(applySuggestion));
+  Office.actions.associate(TOGGLE_LANG_ACTION, wrap(async () => {
+    state.lang = state.lang === 'bg' ? 'en' : 'bg';
+  }));
+}
+
+/* ---------- Main view ---------- */
+
+function renderTiles(): void {
+  $('formats').replaceChildren(
+    ...FORMATS.map((f) => {
+      const b = document.createElement('button');
+      b.className = `tile ${f.tone}${f.kind === currentKind ? ' suggested' : ''}`;
+      const key = shortcutMap[f.action];
+      b.title = f.label[state.lang] + (key ? ` (${key})` : '');
+      const glyph = document.createElement('span');
+      glyph.className = 'glyph';
+      glyph.textContent = f.glyph;
+      const label = document.createElement('span');
+      label.className = 'label';
+      label.textContent = (f.short ?? f.label)[state.lang];
+      b.append(glyph, label);
+      b.addEventListener('click', () => { void run(f.kind).then(refresh, () => undefined); });
+      return b;
+    }),
+  );
+}
+
+function renderSuggestion(): void {
+  const out = $('preview');
+  const apply = $('apply') as HTMLButtonElement;
+  $('kind-chip').textContent = currentKind ? formatOf(currentKind).label[state.lang] : '';
+  if (!currentText.trim() || !currentKind) {
+    $('selected').textContent = '';
+    out.textContent = t().hint;
+    out.className = 'preview empty';
+    apply.disabled = true;
+  } else {
+    $('selected').textContent = currentText.trim();
+    try {
+      out.textContent = `(${preview(currentText, currentKind, state.lang)})`;
+      out.className = 'preview';
+      apply.disabled = false;
+    } catch (err) {
+      out.textContent = message(err);
+      out.className = 'preview error';
+      apply.disabled = true;
+    }
+  }
+  renderTiles();
+}
+
+async function refresh(): Promise<void> {
+  try {
+    const { text } = await readSelection();
+    currentText = text.length > 500 ? '' : text;
+  } catch {
+    currentText = '';
+  }
+  currentKind = currentText.trim() ? suggestion(currentText, state.preferredKind, state.lang) : undefined;
+  renderSuggestion();
+}
+
+/* ---------- Settings ---------- */
+
+function renderSettings(): void {
+  const s = t();
+  $('lang-label').textContent = s.lang;
+  $('default-label').textContent = s.defaultKind;
+  $('default-hint').textContent = s.defaultHint;
+  $('shortcuts-label').textContent = s.shortcuts;
+  $('shortcuts-save').textContent = s.save;
+  $('shortcuts-reset').textContent = s.reset;
+  document.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.lang === state.lang));
+  });
+
+  const select = $('default-kind') as HTMLSelectElement;
+  select.replaceChildren(
+    new Option(s.last, 'last', false, state.defaultKind === 'last'),
+    ...FORMATS.map((f) => new Option(f.label[state.lang], f.kind, false, f.kind === state.defaultKind)),
+  );
+
+  const supported = shortcutsSupported();
+  $('shortcuts-hint').textContent = supported ? s.shortcutsHint : s.shortcutsUnsupported;
+  ($('shortcuts-save') as HTMLButtonElement).disabled = !supported;
+  ($('shortcuts-reset') as HTMLButtonElement).disabled = !supported;
+  const rows = [
+    { action: APPLY_ACTION, name: s.applyAction },
+    ...FORMATS.filter((f) => f.action in shortcutMap).map((f) => ({ action: f.action, name: f.label[state.lang] })),
+  ];
+  $('shortcuts').replaceChildren(
+    ...rows.map(({ action, name }) => {
+      const row = document.createElement('label');
+      row.className = 'shortcut-row';
+      const span = document.createElement('span');
+      span.textContent = name;
+      const input = document.createElement('input');
+      input.readOnly = true;
+      input.disabled = !supported;
+      input.dataset.action = action;
+      input.value = shortcutMap[action] ?? '—';
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Tab') return;
+        e.preventDefault();
+        if (e.key === 'Backspace' || e.key === 'Delete') { input.value = ''; return; }
+        const combo = comboFromEvent(e);
+        if (combo) input.value = combo;
+      });
+      row.append(span, input);
+      return row;
+    }),
+  );
+}
+
+async function onSaveShortcuts(): Promise<void> {
+  const inputs = [...document.querySelectorAll<HTMLInputElement>('#shortcuts input')];
+  const map: Record<string, string> = {};
+  for (const i of inputs) if (i.value && i.value !== '—') map[i.dataset.action!] = i.value;
+  const changed = Object.entries(map).filter(([a, c]) => shortcutMap[a] !== c).map(([, c]) => c);
+  const taken = await conflicts(changed);
+  inputs.forEach((i) => i.classList.toggle('conflict', taken.includes(i.value)));
+  if (taken.length) {
+    setStatus('shortcuts-status', t().inUse(taken[0]), true);
+    return;
+  }
+  try {
+    await saveShortcuts(map);
+    shortcutMap = await currentShortcuts();
+    setStatus('shortcuts-status', t().saved);
+    renderSettings();
+    renderShortcutHint();
+  } catch (err) {
+    setStatus('shortcuts-status', message(err), true);
+  }
+}
+
+async function onResetShortcuts(): Promise<void> {
+  try {
+    await saveShortcuts(defaultShortcuts());
+    shortcutMap = await currentShortcuts();
+    setStatus('shortcuts-status', t().saved);
+    renderSettings();
+    renderShortcutHint();
+  } catch (err) {
+    setStatus('shortcuts-status', message(err), true);
+  }
+}
+
+/* ---------- Shell ---------- */
+
+function renderShortcutHint(): void {
+  $('shortcut').textContent = shortcutsSupported() ? t().applyKey(shortcutMap[APPLY_ACTION]) : '';
+}
+
+function renderAll(): void {
+  $('title').textContent = t().title;
+  $('settings-toggle').title = t().settings;
+  $('apply').textContent = t().apply;
+  renderShortcutHint();
+  renderSettings();
+  renderSuggestion();
+}
+
+function toggleSettings(): void {
+  const open = $('settings-view').hidden;
+  $('settings-view').hidden = !open;
+  $('main-view').hidden = open;
+  $('settings-toggle').setAttribute('aria-expanded', String(open));
+}
+
+async function initPane(): Promise<void> {
+  if (!document.getElementById('app')) return;
+  shortcutMap = await currentShortcuts();
+  renderAll();
+  $('settings-toggle').addEventListener('click', toggleSettings);
+  $('apply').addEventListener('click', () => {
+    if (currentKind) void run(currentKind).then(refresh, () => undefined);
+  });
+  // Enter applies while the main view has focus.
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !$('main-view').hidden && currentKind && !(e.target instanceof HTMLButtonElement)) {
+      e.preventDefault();
+      void run(currentKind).then(refresh, () => undefined);
+    }
+  });
+  document.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((b) => {
+    b.addEventListener('click', () => { state.lang = b.dataset.lang as Lang; });
+  });
+  ($('default-kind') as HTMLSelectElement).addEventListener('change', (e) => {
+    state.defaultKind = (e.target as HTMLSelectElement).value as DefaultKind;
+  });
+  $('shortcuts-save').addEventListener('click', () => { void onSaveShortcuts(); });
+  $('shortcuts-reset').addEventListener('click', () => { void onResetShortcuts(); });
+  state.onChange(() => {
+    renderAll();
+    void refresh();
+  });
+  Office.context.document.addHandlerAsync(Office.EventType.DocumentSelectionChanged, () => {
+    void refresh();
+  });
+  void refresh();
+}
+
+Office.onReady(() => {
+  registerActions();
+  void initPane();
+});

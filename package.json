@@ -7,7 +7,15 @@
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "icons": "python3 scripts/make-icons.py",
+    "manifest": "node scripts/build-manifest.ts",
+    "dev-server": "vite",
+    "start": "npm run manifest && office-addin-debugging start manifest.xml desktop --app word",
+    "stop": "office-addin-debugging stop manifest.xml",
+    "build": "npm run manifest && vite build && BASE_URL=${BASE_URL:-https://localhost:3000} node scripts/build-manifest.ts dist/manifest.xml",
+    "validate": "office-addin-manifest validate manifest.xml",
+    "usb": "bash scripts/build-usb.sh"
   },
   "repository": {
     "type": "git",
@@ -19,9 +27,17 @@
   },
   "homepage": "https://github.com/spasoff/word-plugin#readme",
   "devDependencies": {
+    "@types/office-js": "^1.0.618",
+    "office-addin-debugging": "^7.0.1",
+    "office-addin-dev-certs": "^3.0.1",
+    "office-addin-manifest": "^3.0.1",
     "typescript": "^5.9.3",
+    "vite": "^6.4.6",
     "vitest": "^3.2.7"
   },
   "private": true,
-  "type": "module"
+  "type": "module",
+  "config": {
+    "dev_server_port": 3000
+  }
 }

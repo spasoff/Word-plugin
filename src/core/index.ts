@@ -55,3 +55,22 @@ export function suggestKind(text: string, lastKind?: Kind, lang: Lang = 'bg'): K
     return detected;
   }
 }
+
+/**
+ * Where to put the words inside the selection, as a character count from its start.
+ * Notarial style puts the brackets right after the number, before a unit written out after it:
+ * "39 024,83 евро" -> after "39 024,83"; "0,741 %" -> after "%"; "42А" -> after "А";
+ * "10.12.2026 г." -> after "2026". Leading/trailing spaces in the selection are skipped.
+ */
+export function insertionOffset(text: string): number {
+  const trimmedEnd = text.replace(/\s+$/, '').length;
+  if (/^\s*[IVXLCDMivxlcdm]+\s*$/.test(text)) return trimmedEnd;
+  let end = -1;
+  for (let i = 0; i < trimmedEnd; i++) if (/\d/.test(text[i])) end = i + 1;
+  if (end < 0) return trimmedEnd;
+  const rest = text.slice(end, trimmedEnd);
+  // "%" and a block letter belong to the number ("42А", "42 А"); a lower-case unit after a space does not ("3 м").
+  const attached = rest.match(/^(\s?%|-?[A-Za-zА-Яа-я](?![A-Za-zА-Яа-я.])|\s-?[A-ZА-Я](?![A-Za-zА-Яа-я.]))/);
+  if (attached) end += attached[0].length;
+  return end;
+}
