@@ -4,13 +4,13 @@ import { ConversionError, type Kind, type Lang } from '../core';
 import { APPLY_ACTION, FORMATS, LANG_ACTIONS, RIBBON, TOGGLE_LANG_ACTION, defaultShortcuts, formatOf } from './formats';
 import { comboFromEvent, conflicts, currentShortcuts, saveShortcuts, shortcutsSupported } from './shortcuts';
 import { state, type DefaultKind } from './state';
-import { convertSelection, preview, readSelection, suggestion } from './word';
+import { AMBIGUOUS_MESSAGE, convertTarget, preview, readTarget, suggestion, type Target } from './word';
 
 const UI = {
   bg: {
     title: 'Цифри с думи',
     settings: 'Настройки',
-    hint: 'Маркирайте число в документа.',
+    hint: 'Сложете курсора върху число или го маркирайте.',
     apply: 'Приложи',
     applyKey: (k: string | null) => (k ? `или ${k}` : ''),
     done: 'Добавено.',
@@ -30,7 +30,7 @@ const UI = {
   en: {
     title: 'Numbers to words',
     settings: 'Settings',
-    hint: 'Select a number in the document.',
+    hint: 'Put the cursor on a number or select it.',
     apply: 'Apply',
     applyKey: (k: string | null) => (k ? `or ${k}` : ''),
     done: 'Inserted.',
@@ -50,6 +50,8 @@ const UI = {
 };
 
 let currentText = '';
+let currentAfter = '';
+let currentAmbiguous = false;
 let currentKind: Kind | undefined;
 let shortcutMap: Record<string, string | null> = defaultShortcuts();
 
@@ -69,10 +71,9 @@ function setStatus(id: string, text: string, isError = false): void {
 }
 
 /** Runs a conversion from the ribbon, a shortcut or the pane, and remembers the format. */
-async function run(kind: Kind): Promise<void> {
+async function run(kind: Kind | ((t: Target) => Kind)): Promise<void> {
   try {
-    await convertSelection(kind, state.lang);
-    state.lastKind = kind;
+    state.lastKind = await convertTarget(kind, state.lang);
     setStatus('status', t().done);
   } catch (err) {
     setStatus('status', message(err), true);
@@ -81,8 +82,7 @@ async function run(kind: Kind): Promise<void> {
 }
 
 async function applySuggestion(): Promise<void> {
-  const { text } = await readSelection();
-  await run(suggestion(text, state.preferredKind, state.lang));
+  await run((target) => suggestion(target, state.preferredKind, state.lang));
 }
 
 /** Ribbon buttons and keyboard shortcuts call these by id (manifest.xml, shortcuts.json). */
@@ -166,6 +166,11 @@ function renderSuggestion(): void {
     out.textContent = t().hint;
     out.className = 'preview empty';
     apply.disabled = true;
+  } else if (currentAmbiguous) {
+    $('selected').textContent = currentText.trim();
+    out.textContent = AMBIGUOUS_MESSAGE[state.lang](currentText.trim());
+    out.className = 'preview error';
+    apply.disabled = true;
   } else {
     $('selected').textContent = currentText.trim();
     try {
@@ -183,12 +188,18 @@ function renderSuggestion(): void {
 
 async function refresh(): Promise<void> {
   try {
-    const { text } = await readSelection();
+    const { text, after, ambiguous } = await readTarget();
     currentText = text.length > 500 ? '' : text;
+    currentAfter = after;
+    currentAmbiguous = !!ambiguous;
   } catch {
     currentText = '';
+    currentAfter = '';
+    currentAmbiguous = false;
   }
-  currentKind = currentText.trim() ? suggestion(currentText, state.preferredKind, state.lang) : undefined;
+  currentKind = currentText.trim()
+    ? suggestion({ text: currentText, after: currentAfter }, state.preferredKind, state.lang)
+    : undefined;
   renderSuggestion();
 }
 

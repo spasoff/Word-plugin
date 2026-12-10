@@ -5,6 +5,8 @@ import type { Kind, Lang } from './types';
 export { ConversionError, parseNumber } from './parse';
 export type { Kind, Lang } from './types';
 export { KINDS, bracketed } from './types';
+export { findNumberAt, kindFromUnit, type NumberSpan } from './cursor';
+import { kindFromUnit } from './cursor';
 
 /** Adding a language = adding one converter here. */
 const CONVERTERS: Record<Lang, (text: string, kind: Kind) => string> = {
@@ -45,8 +47,9 @@ export function detectKind(text: string): Kind {
  * Symbols in the text win ("$", "%", "кв.м."...). A bare number like "39 024,83" gets
  * the kind the user chose last time, if it can be read that way; otherwise "number".
  */
-export function suggestKind(text: string, lastKind?: Kind, lang: Lang = 'bg'): Kind {
-  const detected = detectKind(text);
+export function suggestKind(text: string, lastKind?: Kind, lang: Lang = 'bg', after = ''): Kind {
+  let detected = detectKind(text);
+  if (detected === 'number' && after) detected = kindFromUnit(after) ?? 'number';
   if (detected !== 'number' || !lastKind || lastKind === 'number') return detected;
   try {
     convert(text, lastKind, lang);
