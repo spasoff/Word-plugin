@@ -45,6 +45,12 @@ describe('findNumberAt', () => {
     expect(at(marked)?.ambiguous).toBe(ambiguous);
   });
 
+  it('offers the group under the cursor when ambiguous', () => {
+    expect(at('апартамент 13 1|25 кв')?.narrow?.text).toBe('125');
+    expect(at('апартамент 1|3 125 кв')?.narrow?.text).toBe('13');
+    expect(at('сума 39 0|24,83 днес')?.narrow).toBeUndefined();
+  });
+
   it('keeps the unit words for detection', () => {
     expect(at('площ 98,1|6 квадратни метра, при')?.after).toBe('квадратни метра,');
   });

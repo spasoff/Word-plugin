@@ -14,6 +14,8 @@ export interface NumberSpan {
    * (13125) or two ("апартамент 13" + "125"). Then nothing is converted until the user selects it.
    */
   ambiguous: boolean;
+  /** When ambiguous: just the group under the cursor ("125" of "13 125"), to offer as a choice. */
+  narrow?: { start: number; end: number; text: string };
 }
 
 const isDigit = (c: string | undefined) => c !== undefined && c >= '0' && c <= '9';
@@ -42,6 +44,8 @@ export function findNumberAt(text: string, offset: number): NumberSpan | null {
   let end = p + 1;
   while (start > 0 && inToken(start - 1)) start--;
   while (end < text.length && inToken(end)) end++;
+  const tokenStart = start;
+  const tokenEnd = end;
 
   // Thousands groups separated by a space: "39 024,83", "1 250 000".
   let joined = false;
@@ -67,11 +71,7 @@ export function findNumberAt(text: string, offset: number): NumberSpan | null {
     }
   }
 
-  if ('$€-−'.includes(text[start - 1] ?? '#')) start--;
-  if (text[end] === '%') end++;
-  else if (SPACES.includes(text[end] ?? '#') && text[end + 1] === '%') end += 2;
-  else if (/[A-ZА-Я]/.test(text[end] ?? '') && !/[A-Za-zА-Яа-я]/.test(text[end + 1] ?? '')) end++;
-
+  [start, end] = withSymbols(text, start, end);
   const found = text.slice(start, end);
   const after = wordsAfter(text, end);
   let ambiguous = false;
@@ -81,7 +81,18 @@ export function findNumberAt(text: string, offset: number): NumberSpan | null {
     const groups = core.split(/[ \u00A0\u202F]/).length;
     ambiguous = !hasDecimals && groups < 3 && kindFromUnit(after) === null;
   }
-  return { start, end, text: found, after, ambiguous };
+  if (!ambiguous) return { start, end, text: found, after, ambiguous };
+  const [ns, ne] = withSymbols(text, tokenStart, tokenEnd);
+  return { start, end, text: found, after, ambiguous, narrow: { start: ns, end: ne, text: text.slice(ns, ne) } };
+}
+
+/** Adds a glued "$"/"€"/minus before, and a "%" or a glued capital letter ("42А") after. */
+function withSymbols(text: string, start: number, end: number): [number, number] {
+  if ('$€-\u2212'.includes(text[start - 1] ?? '#')) start--;
+  if (text[end] === '%') end++;
+  else if (SPACES.includes(text[end] ?? '#') && text[end + 1] === '%') end += 2;
+  else if (/[A-ZА-Я]/.test(text[end] ?? '') && !/[A-Za-zА-Яа-я]/.test(text[end + 1] ?? '')) end++;
+  return [start, end];
 }
 
 function romanAt(text: string, offset: number): NumberSpan | null {

@@ -4,7 +4,7 @@ import { ConversionError, type Kind, type Lang } from '../core';
 import { APPLY_ACTION, FORMATS, LANG_ACTIONS, RIBBON, TOGGLE_LANG_ACTION, defaultShortcuts, formatOf } from './formats';
 import { comboFromEvent, conflicts, currentShortcuts, saveShortcuts, shortcutsSupported } from './shortcuts';
 import { state, type DefaultKind } from './state';
-import { AMBIGUOUS_MESSAGE, convertTarget, preview, readTarget, suggestion, type Target } from './word';
+import { AMBIGUOUS_MESSAGE, convertTarget, preview, readTarget, selectChoice, suggestion, type Target } from './word';
 
 declare const __BUILD__: string;
 
@@ -50,6 +50,12 @@ const UI = {
     reset: 'По подразбиране',
     saved: 'Запазено.',
     inUse: (c: string) => `${c} вече се използва от Word или друга добавка.`,
+    whichOne: 'Едно число ли е, или две? Изберете:',
+    chooseAll: (t: string) => `Цялото: ${t}`,
+    chooseNarrow: (t: string) => `Само: ${t}`,
+    choiceLabel: 'Неясно число',
+    choiceText: 'Предлагай избор („Цялото“ / „Само“)',
+    choiceHint: 'Вкл.: при число като „13 125“ панелът предлага бутони за маркиране. Изкл.: чака да маркирате сами.',
   },
   en: {
     title: 'Numbers to words',
@@ -70,12 +76,19 @@ const UI = {
     reset: 'Defaults',
     saved: 'Saved.',
     inUse: (c: string) => `${c} is already used by Word or another add-in.`,
+    whichOne: 'One number or two? Choose:',
+    chooseAll: (t: string) => `All: ${t}`,
+    chooseNarrow: (t: string) => `Only: ${t}`,
+    choiceLabel: 'Unclear number',
+    choiceText: 'Offer a choice ("All" / "Only")',
+    choiceHint: 'On: for a number like "13 125" the panel offers buttons to select it. Off: waits for you to select.',
   },
 };
 
 let currentText = '';
 let currentAfter = '';
 let currentAmbiguous = false;
+let currentNarrow: string | undefined;
 let currentKind: Kind | undefined;
 let shortcutMap: Record<string, string | null> = defaultShortcuts();
 
@@ -184,6 +197,7 @@ function renderTiles(): void {
 function renderSuggestion(): void {
   const out = $('preview');
   const apply = $('apply') as HTMLButtonElement;
+  $('choices').hidden = true;
   $('kind-chip').textContent = currentKind ? formatOf(currentKind).label[state.lang] : '';
   if (!currentText.trim() || !currentKind) {
     $('selected').textContent = '';
@@ -192,9 +206,15 @@ function renderSuggestion(): void {
     apply.disabled = true;
   } else if (currentAmbiguous) {
     $('selected').textContent = currentText.trim();
-    out.textContent = AMBIGUOUS_MESSAGE[state.lang](currentText.trim());
-    out.className = 'preview error';
+    const offer = state.offerChoice && !!currentNarrow;
+    out.textContent = offer ? t().whichOne : AMBIGUOUS_MESSAGE[state.lang](currentText.trim());
+    out.className = offer ? 'preview' : 'preview error';
     apply.disabled = true;
+    if (offer) {
+      $('choose-all').textContent = t().chooseAll(currentText.trim());
+      $('choose-narrow').textContent = t().chooseNarrow(currentNarrow!);
+    }
+    $('choices').hidden = !offer;
   } else {
     $('selected').textContent = currentText.trim();
     try {
@@ -212,7 +232,8 @@ function renderSuggestion(): void {
 
 async function refresh(): Promise<void> {
   try {
-    const { text, after, ambiguous } = await readTarget();
+    const { text, after, ambiguous, narrow } = await readTarget();
+    currentNarrow = narrow;
     currentText = text.length > 500 ? '' : text;
     currentAfter = after;
     currentAmbiguous = !!ambiguous;
@@ -220,6 +241,7 @@ async function refresh(): Promise<void> {
     currentText = '';
     currentAfter = '';
     currentAmbiguous = false;
+    currentNarrow = undefined;
   }
   currentKind = currentText.trim()
     ? suggestion({ text: currentText, after: currentAfter }, state.preferredKind, state.lang)
@@ -233,6 +255,10 @@ function renderSettings(): void {
   const s = t();
   $('lang-label').textContent = s.lang;
   $('default-label').textContent = s.defaultKind;
+  $('choice-label').textContent = s.choiceLabel;
+  $('choice-text').textContent = s.choiceText;
+  $('choice-hint').textContent = s.choiceHint;
+  ($('offer-choice') as HTMLInputElement).checked = state.offerChoice;
   $('default-hint').textContent = s.defaultHint;
   $('shortcuts-label').textContent = s.shortcuts;
   $('shortcuts-save').textContent = s.save;
@@ -357,6 +383,11 @@ async function initPane(): Promise<void> {
   ($('default-kind') as HTMLSelectElement).addEventListener('change', (e) => {
     state.defaultKind = (e.target as HTMLSelectElement).value as DefaultKind;
   });
+  ($('offer-choice') as HTMLInputElement).addEventListener('change', (e) => {
+    state.offerChoice = (e.target as HTMLInputElement).checked;
+  });
+  $('choose-all').addEventListener('click', () => { void selectChoice('all').then(refresh); });
+  $('choose-narrow').addEventListener('click', () => { void selectChoice('narrow').then(refresh); });
   $('shortcuts-save').addEventListener('click', () => { void onSaveShortcuts(); });
   $('shortcuts-reset').addEventListener('click', () => { void onResetShortcuts(); });
   state.onChange(() => {

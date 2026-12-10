@@ -8,6 +8,8 @@ export interface Target {
   after: string;
   /** Where the number under the cursor ends is unclear ("13 125"): the user must select it. */
   ambiguous?: boolean;
+  /** When ambiguous: only the group under the cursor ("125"), offered as the second choice. */
+  narrow?: string;
 }
 
 export const AMBIGUOUS_MESSAGE = {
@@ -24,11 +26,24 @@ function occurrencesBefore(haystack: string, needle: string): number {
   return count;
 }
 
+async function findInParagraph(
+  ctx: Word.RequestContext, paragraph: Word.Paragraph, paragraphText: string, text: string, start: number,
+): Promise<Word.Range | null> {
+  if (text.length > MAX_SEARCH) return null;
+  const found = paragraph.search(text, { matchCase: true, matchWildcards: false });
+  found.load('items');
+  await ctx.sync();
+  const index = occurrencesBefore(paragraphText.slice(0, start), text);
+  return found.items[index] ?? found.items[0] ?? null;
+}
+
+interface Located { range: Word.Range; text: string; after: string; ambiguous?: boolean; narrow?: string; choices?: () => Promise<{ all: Word.Range | null; narrow: Word.Range | null }> }
+
 /**
  * What to convert: the selection if there is one, otherwise the number the cursor is in or
  * touching (see findNumberAt). Returns null when there is nothing to convert.
  */
-async function locate(ctx: Word.RequestContext): Promise<{ range: Word.Range; text: string; after: string; ambiguous?: boolean } | null> {
+async function locate(ctx: Word.RequestContext): Promise<Located | null> {
   const selection = ctx.document.getSelection();
   selection.load('text,isEmpty');
   await ctx.sync();
@@ -41,21 +56,42 @@ async function locate(ctx: Word.RequestContext): Promise<{ range: Word.Range; te
   await ctx.sync();
 
   const span = findNumberAt(paragraph.text, before.text.length);
-  if (!span || span.text.length > MAX_SEARCH) return null;
-  if (span.ambiguous) return { range: selection, text: span.text, after: span.after, ambiguous: true };
-  const found = paragraph.search(span.text, { matchCase: true, matchWildcards: false });
-  found.load('items');
-  await ctx.sync();
-  const index = occurrencesBefore(paragraph.text.slice(0, span.start), span.text);
-  const range = found.items[index] ?? found.items[0];
+  if (!span) return null;
+  if (span.ambiguous) {
+    const narrow = span.narrow;
+    return {
+      range: selection, text: span.text, after: span.after, ambiguous: true, narrow: narrow?.text,
+      choices: async () => ({
+        all: await findInParagraph(ctx, paragraph, paragraph.text, span.text, span.start),
+        narrow: narrow ? await findInParagraph(ctx, paragraph, paragraph.text, narrow.text, narrow.start) : null,
+      }),
+    };
+  }
+  const range = await findInParagraph(ctx, paragraph, paragraph.text, span.text, span.start);
   if (!range) return null;
   return { range, text: span.text, after: span.after };
+}
+
+/** Selects one of the two readings of an ambiguous number: the whole "13 125" or just "125". */
+export async function selectChoice(which: 'all' | 'narrow'): Promise<void> {
+  await Word.run(async (ctx) => {
+    const target = await locate(ctx);
+    if (!target?.choices) return;
+    const ranges = await target.choices();
+    const range = ranges[which];
+    if (range) {
+      range.select();
+      await ctx.sync();
+    }
+  });
 }
 
 export async function readTarget(): Promise<Target> {
   return Word.run(async (ctx) => {
     const target = await locate(ctx);
-    return target ? { text: target.text, after: target.after, ambiguous: target.ambiguous } : { text: '', after: '' };
+    return target
+      ? { text: target.text, after: target.after, ambiguous: target.ambiguous, narrow: target.narrow }
+      : { text: '', after: '' };
   });
 }
 
