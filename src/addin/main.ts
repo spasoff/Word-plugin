@@ -4,7 +4,7 @@ import { ConversionError, type Kind, type Lang } from '../core';
 import { APPLY_ACTION, FORMATS, LANG_ACTIONS, RIBBON, TOGGLE_LANG_ACTION, defaultShortcuts, formatOf } from './formats';
 import { comboFromEvent, conflicts, currentShortcuts, saveShortcuts, shortcutsSupported } from './shortcuts';
 import { state, type DefaultKind } from './state';
-import { convertTarget, preview, readTarget, suggestion, type Target } from './word';
+import { AMBIGUOUS_MESSAGE, convertTarget, preview, readTarget, suggestion, type Target } from './word';
 
 const UI = {
   bg: {
@@ -51,6 +51,7 @@ const UI = {
 
 let currentText = '';
 let currentAfter = '';
+let currentAmbiguous = false;
 let currentKind: Kind | undefined;
 let shortcutMap: Record<string, string | null> = defaultShortcuts();
 
@@ -165,6 +166,11 @@ function renderSuggestion(): void {
     out.textContent = t().hint;
     out.className = 'preview empty';
     apply.disabled = true;
+  } else if (currentAmbiguous) {
+    $('selected').textContent = currentText.trim();
+    out.textContent = AMBIGUOUS_MESSAGE[state.lang](currentText.trim());
+    out.className = 'preview error';
+    apply.disabled = true;
   } else {
     $('selected').textContent = currentText.trim();
     try {
@@ -182,12 +188,14 @@ function renderSuggestion(): void {
 
 async function refresh(): Promise<void> {
   try {
-    const { text, after } = await readTarget();
+    const { text, after, ambiguous } = await readTarget();
     currentText = text.length > 500 ? '' : text;
     currentAfter = after;
+    currentAmbiguous = !!ambiguous;
   } catch {
     currentText = '';
     currentAfter = '';
+    currentAmbiguous = false;
   }
   currentKind = currentText.trim()
     ? suggestion({ text: currentText, after: currentAfter }, state.preferredKind, state.lang)

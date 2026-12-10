@@ -9,6 +9,11 @@ export interface NumberSpan {
   text: string;
   /** The words right after it, used to recognise a unit: "евро", "квадратни метра". */
   after: string;
+  /**
+   * True when it is not clear where the number ends, e.g. "13 125" could be one number
+   * (13125) or two ("апартамент 13" + "125"). Then nothing is converted until the user selects it.
+   */
+  ambiguous: boolean;
 }
 
 const isDigit = (c: string | undefined) => c !== undefined && c >= '0' && c <= '9';
@@ -22,6 +27,8 @@ const SPACES = '   ';
  * - Thousands written with a space join when the groups have exactly 3 digits: "39 024,83".
  * - A glued "$", "€" or minus before it, a "%" after it and a glued capital letter ("42А") belong to it.
  * - Without digits nearby, a Roman numeral under the cursor ("III") is returned.
+ * - A space join is trusted only with glued decimals ("39 024,83"), three or more groups
+ *   ("1 250 000") or a money/measure word after it ("39 024 евро"); otherwise `ambiguous` is set.
  */
 export function findNumberAt(text: string, offset: number): NumberSpan | null {
   const inToken = (i: number) =>
@@ -37,6 +44,7 @@ export function findNumberAt(text: string, offset: number): NumberSpan | null {
   while (end < text.length && inToken(end)) end++;
 
   // Thousands groups separated by a space: "39 024,83", "1 250 000".
+  let joined = false;
   const leadRun = () => { let i = start; while (isDigit(text[i])) i++; return i - start; };
   while (leadRun() === 3 && SPACES.includes(text[start - 1] ?? '#') && isDigit(text[start - 2])) {
     let s = start - 2;
@@ -44,11 +52,13 @@ export function findNumberAt(text: string, offset: number): NumberSpan | null {
     const len = start - 1 - s;
     if (len > 3 || GLUED_SEPARATORS.includes(text[s - 1] ?? '#') && isDigit(text[s - 2])) break;
     start = s;
+    joined = true;
   }
   const plainDigits = () => /^\d{1,3}([   ]\d{3})*$/.test(text.slice(start, end));
   while (plainDigits() && SPACES.includes(text[end] ?? '#')
     && isDigit(text[end + 1]) && isDigit(text[end + 2]) && isDigit(text[end + 3]) && !isDigit(text[end + 4])) {
     end += 4;
+    joined = true;
     // Glued decimals after the last group: "39 024,83".
     if (',.'.includes(text[end] ?? '#') && isDigit(text[end + 1])) {
       end += 1;
@@ -62,7 +72,16 @@ export function findNumberAt(text: string, offset: number): NumberSpan | null {
   else if (SPACES.includes(text[end] ?? '#') && text[end + 1] === '%') end += 2;
   else if (/[A-ZА-Я]/.test(text[end] ?? '') && !/[A-Za-zА-Яа-я]/.test(text[end + 1] ?? '')) end++;
 
-  return { start, end, text: text.slice(start, end), after: wordsAfter(text, end) };
+  const found = text.slice(start, end);
+  const after = wordsAfter(text, end);
+  let ambiguous = false;
+  if (joined) {
+    const core = found.replace(/^[$€\-\u2212]/, '');
+    const hasDecimals = /[.,]\d+$/.test(core);
+    const groups = core.split(/[ \u00A0\u202F]/).length;
+    ambiguous = !hasDecimals && groups < 3 && kindFromUnit(after) === null;
+  }
+  return { start, end, text: found, after, ambiguous };
 }
 
 function romanAt(text: string, offset: number): NumberSpan | null {
@@ -73,7 +92,7 @@ function romanAt(text: string, offset: number): NumberSpan | null {
   while (isLetter(text[end])) end++;
   const word = text.slice(start, end);
   if (!/^[IVXLCDM]+$/.test(word)) return null;
-  return { start, end, text: word, after: wordsAfter(text, end) };
+  return { start, end, text: word, after: wordsAfter(text, end), ambiguous: false };
 }
 
 /** The next two words after the number, for unit detection. */

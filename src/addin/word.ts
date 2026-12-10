@@ -6,7 +6,14 @@ export interface Target {
   text: string;
   /** Words after the number under the cursor, to recognise a unit ("евро", "кв.м."). */
   after: string;
+  /** Where the number under the cursor ends is unclear ("13 125"): the user must select it. */
+  ambiguous?: boolean;
 }
+
+export const AMBIGUOUS_MESSAGE = {
+  bg: (t: string) => `Не е ясно дали „${t}“ е едно число. Маркирайте го точно.`,
+  en: (t: string) => `It is unclear whether "${t}" is one number. Please select it exactly.`,
+};
 
 /** Longest text Word's search API accepts. */
 const MAX_SEARCH = 255;
@@ -21,7 +28,7 @@ function occurrencesBefore(haystack: string, needle: string): number {
  * What to convert: the selection if there is one, otherwise the number the cursor is in or
  * touching (see findNumberAt). Returns null when there is nothing to convert.
  */
-async function locate(ctx: Word.RequestContext): Promise<{ range: Word.Range; text: string; after: string } | null> {
+async function locate(ctx: Word.RequestContext): Promise<{ range: Word.Range; text: string; after: string; ambiguous?: boolean } | null> {
   const selection = ctx.document.getSelection();
   selection.load('text,isEmpty');
   await ctx.sync();
@@ -35,6 +42,7 @@ async function locate(ctx: Word.RequestContext): Promise<{ range: Word.Range; te
 
   const span = findNumberAt(paragraph.text, before.text.length);
   if (!span || span.text.length > MAX_SEARCH) return null;
+  if (span.ambiguous) return { range: selection, text: span.text, after: span.after, ambiguous: true };
   const found = paragraph.search(span.text, { matchCase: true, matchWildcards: false });
   found.load('items');
   await ctx.sync();
@@ -47,7 +55,7 @@ async function locate(ctx: Word.RequestContext): Promise<{ range: Word.Range; te
 export async function readTarget(): Promise<Target> {
   return Word.run(async (ctx) => {
     const target = await locate(ctx);
-    return target ? { text: target.text, after: target.after } : { text: '', after: '' };
+    return target ? { text: target.text, after: target.after, ambiguous: target.ambiguous } : { text: '', after: '' };
   });
 }
 
@@ -72,6 +80,7 @@ export async function convertTarget(kind: Kind | ((t: Target) => Kind), lang: La
         ? 'Сложете курсора върху число или го маркирайте.'
         : 'Put the cursor on a number or select it.');
     }
+    if (target.ambiguous) throw new Error(AMBIGUOUS_MESSAGE[lang](target.text));
     const { text, range } = target;
     const chosen = typeof kind === 'function' ? kind(target) : kind;
     const words = convert(text, chosen, lang);

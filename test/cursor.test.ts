@@ -30,10 +30,19 @@ describe('findNumberAt', () => {
     ['5м тръба', null],
     ['парцел I|II от', 'III'],
     ['няма числа тук', null],
-    // Known limit: two numbers in a row look like thousands. Selecting one of them still works.
-    ['апартамент 1|3 125 кв', '13 125'],
   ])('%s -> %s', (marked, expected) => {
     expect(at(marked)?.text ?? null).toBe(expected);
+  });
+
+  it.each([
+    ['апартамент 1|3 125 кв', true],
+    ['сума 39 0|24 днес', true],
+    ['сума 39 0|24 евро', false],
+    ['сума 39 0|24,83 днес', false],
+    ['общо 1 2|50 000 днес', false],
+    ['етаж 5|', false],
+  ])('ambiguous: %s -> %s', (marked, ambiguous) => {
+    expect(at(marked)?.ambiguous).toBe(ambiguous);
   });
 
   it('keeps the unit words for detection', () => {
