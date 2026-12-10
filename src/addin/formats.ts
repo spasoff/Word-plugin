@@ -40,6 +40,14 @@ export const APPLY_ACTION = 'ApplySuggestion';
 export const APPLY_KEY = 'A';
 export const TOGGLE_LANG_ACTION = 'ToggleLanguage';
 
+/** Ribbon language buttons: the one for the current language is greyed out (= selected). */
+export const LANG_ACTIONS = { bg: 'SetLanguageBg', en: 'SetLanguageEn' } as const;
+export const RIBBON = {
+  tab: 'NumWords.Tab',
+  langGroup: 'NumWords.Group.Lang',
+  langControls: { bg: 'NumWords.SetLanguageBg', en: 'NumWords.SetLanguageEn' },
+} as const;
+
 /** Default shortcuts, as in public/shortcuts.json. */
 export function defaultShortcuts(): Record<string, string> {
   const out: Record<string, string> = { [APPLY_ACTION]: `Ctrl+Alt+Shift+${APPLY_KEY}` };

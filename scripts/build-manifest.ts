@@ -6,7 +6,7 @@
  *   BASE_URL=https://example.com node scripts/build-manifest.ts [out.xml]
  */
 import { writeFileSync } from 'node:fs';
-import { APPLY_ACTION, APPLY_KEY, FORMATS, TOGGLE_LANG_ACTION, type Format } from '../src/addin/formats.ts';
+import { APPLY_ACTION, APPLY_KEY, FORMATS, LANG_ACTIONS, type Format } from '../src/addin/formats.ts';
 
 const BASE = (process.env.BASE_URL ?? 'https://localhost:3000').replace(/\/$/, '');
 const OUT = process.argv[2] ?? 'manifest.xml';
@@ -29,7 +29,7 @@ function icon(name: string, indent: string): string {
   return [16, 32, 80].map((s) => `${indent}<bt:Image size="${s}" resid="Icon.${name}.${s}" />`).join('\n');
 }
 
-interface Button { id: string; icon: string; bg: string; en: string; tipBg: string; tipEn: string; action: string }
+interface Button { id: string; icon: string; bg: string; en: string; tipBg: string; tipEn: string; action: string; enabled?: boolean }
 
 function button(b: Button): string {
   const label = str(shortStrings, `${b.id}.Label`, b.bg, b.en);
@@ -43,7 +43,7 @@ function button(b: Button): string {
                   <Icon>
 ${icon(b.icon, '                    ')}
                   </Icon>
-                  ${action}
+                  ${action}${b.enabled === false ? '\n                  <Enabled>false</Enabled>' : ''}
                 </Control>`;
 }
 
@@ -81,10 +81,18 @@ const groups = [
       tipBg: 'Отваря панела с предложение и преглед на резултата преди вмъкване.',
       tipEn: 'Opens the panel with a suggestion and a preview before inserting.',
     }),
+  ]),
+  // The button of the current language is greyed out; Bulgarian is the default, so it starts greyed.
+  group('Lang', 'Език', 'Language', 'lang-bg', [
     button({
-      id: 'Lang', icon: 'lang', bg: 'БГ / EN', en: 'BG / EN', action: TOGGLE_LANG_ACTION,
-      tipBg: 'Превключва езика на думите между български и английски.',
-      tipEn: 'Switches the language of the words between Bulgarian and English.',
+      id: LANG_ACTIONS.bg, icon: 'lang-bg', bg: 'Български', en: 'Bulgarian', action: LANG_ACTIONS.bg, enabled: false,
+      tipBg: 'Думите се пишат на български. Сивият бутон е избраният език.',
+      tipEn: 'Words are written in Bulgarian. The greyed-out button is the selected language.',
+    }),
+    button({
+      id: LANG_ACTIONS.en, icon: 'lang-en', bg: 'English', en: 'English', action: LANG_ACTIONS.en,
+      tipBg: 'Думите се пишат на английски. Сивият бутон е избраният език.',
+      tipEn: 'Words are written in English. The greyed-out button is the selected language.',
     }),
   ]),
   group('Numbers', 'Числа', 'Numbers', 'number', pick('number', 'ordinal', 'percent', 'fraction', 'fractionOver')),

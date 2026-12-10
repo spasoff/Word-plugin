@@ -9,7 +9,7 @@ BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 # name: (glyph, background)
 ICONS = {
-    "logo": ("1→а", NAVY), "apply": ("✓", GOLD), "panel": ("☰", NAVY), "lang": ("БГ", NAVY),
+    "logo": ("1→а", NAVY), "apply": ("✓", GOLD), "panel": ("☰", NAVY), "lang-bg": ("БГ", NAVY), "lang-en": ("EN", NAVY),
     "number": ("123", NAVY), "ordinal": ("1-ви", NAVY), "percent": ("%", NAVY),
     "fraction": ("½", NAVY), "fractionOver": ("a/b", NAVY),
     "eur": ("€", GOLD), "bgn": ("лв", GOLD), "usd": ("$", GOLD),
