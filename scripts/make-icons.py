@@ -3,7 +3,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 OUT = Path(__file__).resolve().parent.parent / "public" / "assets"
-NAVY, GOLD, WHITE = (31, 58, 95), (200, 162, 74), (255, 255, 255)
+# Same colours as the task pane tiles (src/addin/taskpane.css).
+NAVY, GOLD, TEAL, PLUM, WHITE = (31, 58, 95), (184, 145, 58), (31, 111, 107), (91, 58, 99), (255, 255, 255)
 BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 # name: (glyph, background)
@@ -12,8 +13,8 @@ ICONS = {
     "number": ("123", NAVY), "ordinal": ("1-ви", NAVY), "percent": ("%", NAVY),
     "fraction": ("½", NAVY), "fractionOver": ("a/b", NAVY),
     "eur": ("€", GOLD), "bgn": ("лв", GOLD), "usd": ("$", GOLD),
-    "meter": ("м", NAVY), "sqm": ("м²", NAVY), "cubic": ("м³", NAVY), "decare": ("дка", NAVY),
-    "date": ("31", NAVY), "time": ("ч", NAVY), "id": ("#", NAVY), "idDigits": ("1·2", NAVY),
+    "meter": ("м", TEAL), "sqm": ("м²", TEAL), "cubic": ("м³", TEAL), "decare": ("дка", TEAL),
+    "date": ("31", PLUM), "time": ("ч", PLUM), "id": ("#", PLUM), "idDigits": ("1·2", PLUM),
 }
 
 def draw(glyph, bg, size):

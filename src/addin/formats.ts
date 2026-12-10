@@ -5,34 +5,47 @@ export interface Format {
   kind: Kind;
   action: string;
   label: Record<Lang, string>;
-  /** Icon glyph, see scripts/make-icons.py. */
+  /** Shorter label for the small task pane tiles, when the full one does not fit. */
+  short?: Record<Lang, string>;
+  /** Ribbon icon file name, see scripts/make-icons.py. */
   icon: string;
+  /** Big symbol on the task pane tile. */
+  glyph: string;
+  /** Tile colour group. */
+  tone: 'numbers' | 'money' | 'measures' | 'other';
   /** Letter for the default shortcut Ctrl+Alt+Shift+<key>, if any. */
   key?: string;
 }
 
 export const FORMATS: Format[] = [
-  { kind: 'number', action: 'ConvertNumber', label: { bg: 'Число', en: 'Number' }, icon: 'number', key: 'N' },
-  { kind: 'ordinal', action: 'ConvertOrdinal', label: { bg: 'Поредно', en: 'Ordinal' }, icon: 'ordinal', key: 'O' },
-  { kind: 'percent', action: 'ConvertPercent', label: { bg: 'Процент', en: 'Percent' }, icon: 'percent', key: 'P' },
-  { kind: 'fraction', action: 'ConvertFraction', label: { bg: 'Дроб', en: 'Fraction' }, icon: 'fraction', key: 'F' },
-  { kind: 'fractionOver', action: 'ConvertFractionOver', label: { bg: 'Дроб „върху“', en: 'Fraction "over"' }, icon: 'fractionOver' },
-  { kind: 'eur', action: 'ConvertEur', label: { bg: 'Евро', en: 'Euro' }, icon: 'eur', key: 'E' },
-  { kind: 'bgn', action: 'ConvertBgn', label: { bg: 'Лева', en: 'Leva' }, icon: 'bgn', key: 'L' },
-  { kind: 'usd', action: 'ConvertUsd', label: { bg: 'Долари', en: 'Dollars' }, icon: 'usd', key: 'U' },
-  { kind: 'meter', action: 'ConvertMeter', label: { bg: 'Метри', en: 'Metres' }, icon: 'meter', key: 'M' },
-  { kind: 'sqm', action: 'ConvertSqm', label: { bg: 'Кв.м.', en: 'Sq. m' }, icon: 'sqm', key: 'K' },
-  { kind: 'cubic', action: 'ConvertCubic', label: { bg: 'Куб.м.', en: 'Cu. m' }, icon: 'cubic' },
-  { kind: 'decare', action: 'ConvertDecare', label: { bg: 'Декари', en: 'Decares' }, icon: 'decare' },
-  { kind: 'date', action: 'ConvertDate', label: { bg: 'Дата', en: 'Date' }, icon: 'date', key: 'D' },
-  { kind: 'time', action: 'ConvertTime', label: { bg: 'Час', en: 'Time' }, icon: 'time', key: 'T' },
-  { kind: 'id', action: 'ConvertId', label: { bg: 'Идентификатор', en: 'ID' }, icon: 'id', key: 'I' },
-  { kind: 'idDigits', action: 'ConvertIdDigits', label: { bg: 'По цифри', en: 'Digit by digit' }, icon: 'idDigits' },
+  { kind: 'number', action: 'ConvertNumber', label: { bg: 'Число', en: 'Number' }, icon: 'number', glyph: '123', tone: 'numbers', key: 'N' },
+  { kind: 'ordinal', action: 'ConvertOrdinal', label: { bg: 'Поредно', en: 'Ordinal' }, icon: 'ordinal', glyph: '1-ви', tone: 'numbers', key: 'O' },
+  { kind: 'percent', action: 'ConvertPercent', label: { bg: 'Процент', en: 'Percent' }, icon: 'percent', glyph: '%', tone: 'numbers', key: 'P' },
+  { kind: 'fraction', action: 'ConvertFraction', label: { bg: 'Дроб', en: 'Fraction' }, icon: 'fraction', glyph: '½', tone: 'numbers', key: 'F' },
+  { kind: 'fractionOver', action: 'ConvertFractionOver', label: { bg: 'Дроб „върху“', en: 'Fraction "over"' }, short: { bg: '„върху“', en: '"over"' }, icon: 'fractionOver', glyph: 'a/b', tone: 'numbers' },
+  { kind: 'eur', action: 'ConvertEur', label: { bg: 'Евро', en: 'Euro' }, icon: 'eur', glyph: '€', tone: 'money', key: 'E' },
+  { kind: 'bgn', action: 'ConvertBgn', label: { bg: 'Лева', en: 'Leva' }, icon: 'bgn', glyph: 'лв', tone: 'money', key: 'L' },
+  { kind: 'usd', action: 'ConvertUsd', label: { bg: 'Долари', en: 'Dollars' }, icon: 'usd', glyph: '$', tone: 'money', key: 'U' },
+  { kind: 'meter', action: 'ConvertMeter', label: { bg: 'Метри', en: 'Metres' }, icon: 'meter', glyph: 'м', tone: 'measures', key: 'M' },
+  { kind: 'sqm', action: 'ConvertSqm', label: { bg: 'Кв.м.', en: 'Sq. m' }, icon: 'sqm', glyph: 'м²', tone: 'measures', key: 'K' },
+  { kind: 'cubic', action: 'ConvertCubic', label: { bg: 'Куб.м.', en: 'Cu. m' }, icon: 'cubic', glyph: 'м³', tone: 'measures' },
+  { kind: 'decare', action: 'ConvertDecare', label: { bg: 'Декари', en: 'Decares' }, icon: 'decare', glyph: 'дка', tone: 'measures' },
+  { kind: 'date', action: 'ConvertDate', label: { bg: 'Дата', en: 'Date' }, icon: 'date', glyph: '31', tone: 'other', key: 'D' },
+  { kind: 'time', action: 'ConvertTime', label: { bg: 'Час', en: 'Time' }, icon: 'time', glyph: 'ч', tone: 'other', key: 'T' },
+  { kind: 'id', action: 'ConvertId', label: { bg: 'Идентификатор', en: 'ID' }, short: { bg: 'Идентиф.', en: 'ID' }, icon: 'id', glyph: '#', tone: 'other', key: 'I' },
+  { kind: 'idDigits', action: 'ConvertIdDigits', label: { bg: 'По цифри', en: 'Digit by digit' }, icon: 'idDigits', glyph: '1·2', tone: 'other' },
 ];
 
 export const APPLY_ACTION = 'ApplySuggestion';
 export const APPLY_KEY = 'A';
 export const TOGGLE_LANG_ACTION = 'ToggleLanguage';
+
+/** Default shortcuts, as in public/shortcuts.json. */
+export function defaultShortcuts(): Record<string, string> {
+  const out: Record<string, string> = { [APPLY_ACTION]: `Ctrl+Alt+Shift+${APPLY_KEY}` };
+  for (const f of FORMATS) if (f.key) out[f.action] = `Ctrl+Alt+Shift+${f.key}`;
+  return out;
+}
 
 export function formatOf(kind: Kind): Format {
   return FORMATS.find((f) => f.kind === kind)!;

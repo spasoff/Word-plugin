@@ -6,13 +6,16 @@ import type { Kind, Lang } from '../core';
  */
 const KEY = 'numwords.v1';
 
-interface State { lastKind?: Kind; lang: Lang }
+/** 'last' = suggest the format used last time for a bare number. */
+export type DefaultKind = 'last' | Kind;
+
+interface State { lastKind?: Kind; lang: Lang; defaultKind: DefaultKind }
 
 function read(): State {
   try {
-    return { lang: 'bg', ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    return { lang: 'bg', defaultKind: 'last', ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
   } catch {
-    return { lang: 'bg' };
+    return { lang: 'bg', defaultKind: 'last' };
   }
 }
 
@@ -28,6 +31,13 @@ export const state = {
   set lastKind(kind: Kind | undefined) { write({ lastKind: kind }); },
   get lang(): Lang { return read().lang; },
   set lang(lang: Lang) { write({ lang }); },
+  get defaultKind(): DefaultKind { return read().defaultKind; },
+  set defaultKind(kind: DefaultKind) { write({ defaultKind: kind }); },
+  /** The format to fall back on for a bare number. */
+  get preferredKind(): Kind | undefined {
+    const s = read();
+    return s.defaultKind === 'last' ? s.lastKind : s.defaultKind;
+  },
   onChange(listener: () => void): void { listeners.add(listener); },
 };
 
