@@ -75,15 +75,34 @@
                   </Icon>
                   <Action xsi:type="ShowTaskpane"><TaskpaneId>NumWords.Pane</TaskpaneId><SourceLocation resid="Taskpane.Url" /></Action>
                 </Control>
-                <Control xsi:type="Button" id="NumWords.Lang">
-                  <Label resid="Lang.Label" />
-                  <Supertip><Title resid="Lang.Label" /><Description resid="Lang.Tip" /></Supertip>
+              </Group>
+              <Group id="NumWords.Group.Lang">
+                <Label resid="Group.Lang" />
+                <Icon>
+                  <bt:Image size="16" resid="Icon.lang-bg.16" />
+                  <bt:Image size="32" resid="Icon.lang-bg.32" />
+                  <bt:Image size="80" resid="Icon.lang-bg.80" />
+                </Icon>
+                <Control xsi:type="Button" id="NumWords.SetLanguageBg">
+                  <Label resid="SetLanguageBg.Label" />
+                  <Supertip><Title resid="SetLanguageBg.Label" /><Description resid="SetLanguageBg.Tip" /></Supertip>
                   <Icon>
-                    <bt:Image size="16" resid="Icon.lang.16" />
-                    <bt:Image size="32" resid="Icon.lang.32" />
-                    <bt:Image size="80" resid="Icon.lang.80" />
+                    <bt:Image size="16" resid="Icon.lang-bg.16" />
+                    <bt:Image size="32" resid="Icon.lang-bg.32" />
+                    <bt:Image size="80" resid="Icon.lang-bg.80" />
                   </Icon>
-                  <Action xsi:type="ExecuteFunction"><FunctionName>ToggleLanguage</FunctionName></Action>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>SetLanguageBg</FunctionName></Action>
+                  <Enabled>false</Enabled>
+                </Control>
+                <Control xsi:type="Button" id="NumWords.SetLanguageEn">
+                  <Label resid="SetLanguageEn.Label" />
+                  <Supertip><Title resid="SetLanguageEn.Label" /><Description resid="SetLanguageEn.Tip" /></Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.lang-en.16" />
+                    <bt:Image size="32" resid="Icon.lang-en.32" />
+                    <bt:Image size="80" resid="Icon.lang-en.80" />
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>SetLanguageEn</FunctionName></Action>
                 </Control>
               </Group>
               <Group id="NumWords.Group.Numbers">
@@ -316,9 +335,12 @@
         <bt:Image id="Icon.idDigits.16" DefaultValue="https://localhost:3000/assets/idDigits-16.png" />
         <bt:Image id="Icon.idDigits.32" DefaultValue="https://localhost:3000/assets/idDigits-32.png" />
         <bt:Image id="Icon.idDigits.80" DefaultValue="https://localhost:3000/assets/idDigits-80.png" />
-        <bt:Image id="Icon.lang.16" DefaultValue="https://localhost:3000/assets/lang-16.png" />
-        <bt:Image id="Icon.lang.32" DefaultValue="https://localhost:3000/assets/lang-32.png" />
-        <bt:Image id="Icon.lang.80" DefaultValue="https://localhost:3000/assets/lang-80.png" />
+        <bt:Image id="Icon.lang-bg.16" DefaultValue="https://localhost:3000/assets/lang-bg-16.png" />
+        <bt:Image id="Icon.lang-bg.32" DefaultValue="https://localhost:3000/assets/lang-bg-32.png" />
+        <bt:Image id="Icon.lang-bg.80" DefaultValue="https://localhost:3000/assets/lang-bg-80.png" />
+        <bt:Image id="Icon.lang-en.16" DefaultValue="https://localhost:3000/assets/lang-en-16.png" />
+        <bt:Image id="Icon.lang-en.32" DefaultValue="https://localhost:3000/assets/lang-en-32.png" />
+        <bt:Image id="Icon.lang-en.80" DefaultValue="https://localhost:3000/assets/lang-en-80.png" />
         <bt:Image id="Icon.meter.16" DefaultValue="https://localhost:3000/assets/meter-16.png" />
         <bt:Image id="Icon.meter.32" DefaultValue="https://localhost:3000/assets/meter-32.png" />
         <bt:Image id="Icon.meter.80" DefaultValue="https://localhost:3000/assets/meter-80.png" />
@@ -351,8 +373,10 @@
       <bt:ShortStrings>
         <bt:String id="Apply.Label" DefaultValue="Приложи"><bt:Override Locale="en-US" Value="Apply" /></bt:String>
         <bt:String id="Panel.Label" DefaultValue="Панел"><bt:Override Locale="en-US" Value="Panel" /></bt:String>
-        <bt:String id="Lang.Label" DefaultValue="БГ / EN"><bt:Override Locale="en-US" Value="BG / EN" /></bt:String>
         <bt:String id="Group.Suggest" DefaultValue="Предложение"><bt:Override Locale="en-US" Value="Suggestion" /></bt:String>
+        <bt:String id="SetLanguageBg.Label" DefaultValue="Български"><bt:Override Locale="en-US" Value="Bulgarian" /></bt:String>
+        <bt:String id="SetLanguageEn.Label" DefaultValue="English"><bt:Override Locale="en-US" Value="English" /></bt:String>
+        <bt:String id="Group.Lang" DefaultValue="Език"><bt:Override Locale="en-US" Value="Language" /></bt:String>
         <bt:String id="ConvertNumber.Label" DefaultValue="Число"><bt:Override Locale="en-US" Value="Number" /></bt:String>
         <bt:String id="ConvertOrdinal.Label" DefaultValue="Поредно"><bt:Override Locale="en-US" Value="Ordinal" /></bt:String>
         <bt:String id="ConvertPercent.Label" DefaultValue="Процент"><bt:Override Locale="en-US" Value="Percent" /></bt:String>
@@ -379,7 +403,8 @@
       <bt:LongStrings>
         <bt:String id="Apply.Tip" DefaultValue="Прилага предложения формат: познава вида по символите ($, %, кв.м.) или повтаря последния избор. (Ctrl+Alt+Shift+A)"><bt:Override Locale="en-US" Value="Applies the suggested format: recognised from symbols ($, %, sq. m) or the last one used. (Ctrl+Alt+Shift+A)" /></bt:String>
         <bt:String id="Panel.Tip" DefaultValue="Отваря панела с предложение и преглед на резултата преди вмъкване."><bt:Override Locale="en-US" Value="Opens the panel with a suggestion and a preview before inserting." /></bt:String>
-        <bt:String id="Lang.Tip" DefaultValue="Превключва езика на думите между български и английски."><bt:Override Locale="en-US" Value="Switches the language of the words between Bulgarian and English." /></bt:String>
+        <bt:String id="SetLanguageBg.Tip" DefaultValue="Думите се пишат на български. Сивият бутон е избраният език."><bt:Override Locale="en-US" Value="Words are written in Bulgarian. The greyed-out button is the selected language." /></bt:String>
+        <bt:String id="SetLanguageEn.Tip" DefaultValue="Думите се пишат на английски. Сивият бутон е избраният език."><bt:Override Locale="en-US" Value="Words are written in English. The greyed-out button is the selected language." /></bt:String>
         <bt:String id="ConvertNumber.Tip" DefaultValue="Изписва маркираното число с думи като „Число“ и го добавя в скоби след него. (Ctrl+Alt+Shift+N)"><bt:Override Locale="en-US" Value="Writes the selected number in words as &quot;Number&quot; and adds it in brackets after it. (Ctrl+Alt+Shift+N)" /></bt:String>
         <bt:String id="ConvertOrdinal.Tip" DefaultValue="Изписва маркираното число с думи като „Поредно“ и го добавя в скоби след него. (Ctrl+Alt+Shift+O)"><bt:Override Locale="en-US" Value="Writes the selected number in words as &quot;Ordinal&quot; and adds it in brackets after it. (Ctrl+Alt+Shift+O)" /></bt:String>
         <bt:String id="ConvertPercent.Tip" DefaultValue="Изписва маркираното число с думи като „Процент“ и го добавя в скоби след него. (Ctrl+Alt+Shift+P)"><bt:Override Locale="en-US" Value="Writes the selected number in words as &quot;Percent&quot; and adds it in brackets after it. (Ctrl+Alt+Shift+P)" /></bt:String>

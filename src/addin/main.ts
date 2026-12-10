@@ -1,7 +1,7 @@
 /* global Office */
 import './taskpane.css';
 import { ConversionError, type Kind, type Lang } from '../core';
-import { APPLY_ACTION, FORMATS, TOGGLE_LANG_ACTION, defaultShortcuts, formatOf } from './formats';
+import { APPLY_ACTION, FORMATS, LANG_ACTIONS, RIBBON, TOGGLE_LANG_ACTION, defaultShortcuts, formatOf } from './formats';
 import { comboFromEvent, conflicts, currentShortcuts, saveShortcuts, shortcutsSupported } from './shortcuts';
 import { state, type DefaultKind } from './state';
 import { convertSelection, preview, readSelection, suggestion } from './word';
@@ -100,7 +100,39 @@ function registerActions(): void {
   Office.actions.associate(APPLY_ACTION, wrap(applySuggestion));
   Office.actions.associate(TOGGLE_LANG_ACTION, wrap(async () => {
     state.lang = state.lang === 'bg' ? 'en' : 'bg';
+    await syncRibbon();
   }));
+  for (const lang of ['bg', 'en'] as const) {
+    Office.actions.associate(LANG_ACTIONS[lang], wrap(async () => {
+      state.lang = lang;
+      await syncRibbon();
+    }));
+  }
+}
+
+/**
+ * Shows the current language on the ribbon: its button is greyed out, the other one is active.
+ * Ribbon labels can't change at runtime, so enabling/disabling is the only signal Office allows.
+ */
+async function syncRibbon(): Promise<void> {
+  if (!Office.context.requirements.isSetSupported('RibbonApi', '1.1')) return;
+  const lang = state.lang;
+  try {
+    await Office.ribbon.requestUpdate({
+      tabs: [{
+        id: RIBBON.tab,
+        groups: [{
+          id: RIBBON.langGroup,
+          controls: [
+            { id: RIBBON.langControls.bg, enabled: lang !== 'bg' },
+            { id: RIBBON.langControls.en, enabled: lang !== 'en' },
+          ],
+        }],
+      }],
+    });
+  } catch {
+    /* older Word: the ribbon just doesn't show the state */
+  }
 }
 
 /* ---------- Main view ---------- */
@@ -292,6 +324,7 @@ async function initPane(): Promise<void> {
   $('shortcuts-save').addEventListener('click', () => { void onSaveShortcuts(); });
   $('shortcuts-reset').addEventListener('click', () => { void onResetShortcuts(); });
   state.onChange(() => {
+    void syncRibbon();
     renderAll();
     void refresh();
   });
@@ -303,5 +336,12 @@ async function initPane(): Promise<void> {
 
 Office.onReady(() => {
   registerActions();
+  void syncRibbon();
+  // Load with the document, so the ribbon shows the saved language even before the pane is opened.
+  try {
+    void Office.addin.setStartupBehavior(Office.StartupBehavior.load);
+  } catch {
+    /* not supported here */
+  }
   void initPane();
 });
