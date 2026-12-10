@@ -6,6 +6,30 @@ import { comboFromEvent, conflicts, currentShortcuts, saveShortcuts, shortcutsSu
 import { state, type DefaultKind } from './state';
 import { AMBIGUOUS_MESSAGE, convertTarget, preview, readTarget, suggestion, type Target } from './word';
 
+declare const __BUILD__: string;
+
+/**
+ * Word (especially on Mac) can keep serving an old taskpane.html from its cache. Compare our
+ * build with the one on the server and reload with a cache-busting URL when they differ.
+ * Returns true when a reload was started.
+ */
+async function reloadIfOutdated(): Promise<boolean> {
+  if (__BUILD__.startsWith('dev')) return false;
+  try {
+    const res = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
+    const { build } = (await res.json()) as { build: string };
+    const url = new URL(location.href);
+    if (build && build !== __BUILD__ && url.searchParams.get('v') !== build) {
+      url.searchParams.set('v', build);
+      location.replace(url.toString());
+      return true;
+    }
+  } catch {
+    /* offline or no version file: keep the current build */
+  }
+  return false;
+}
+
 const UI = {
   bg: {
     title: 'Цифри с думи',
@@ -302,6 +326,7 @@ function renderAll(): void {
   renderShortcutHint();
   renderSettings();
   renderSuggestion();
+  $('version').textContent = `v${__BUILD__}`;
 }
 
 function toggleSettings(): void {
@@ -345,7 +370,8 @@ async function initPane(): Promise<void> {
   void refresh();
 }
 
-Office.onReady(() => {
+Office.onReady(async () => {
+  if (await reloadIfOutdated()) return;
   registerActions();
   void syncRibbon();
   // Load with the document, so the ribbon shows the saved language even before the pane is opened.
