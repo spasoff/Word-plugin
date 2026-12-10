@@ -14,7 +14,8 @@
     "start": "npm run manifest && office-addin-debugging start manifest.xml desktop --app word",
     "stop": "office-addin-debugging stop manifest.xml",
     "build": "npm run manifest && vite build && BASE_URL=${BASE_URL:-https://localhost:3000} node scripts/build-manifest.ts dist/manifest.xml",
-    "validate": "office-addin-manifest validate manifest.xml"
+    "validate": "office-addin-manifest validate manifest.xml",
+    "usb": "bash scripts/build-usb.sh"
   },
   "repository": {
     "type": "git",

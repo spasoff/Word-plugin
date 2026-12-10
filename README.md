@@ -87,6 +87,15 @@ npm start            # в нов прозорец: отваря Word с плаг
 Първия път ще бъдете попитани дали да се инсталира локален сертификат за `localhost` – отговорете „Да“.
 В Word Online: Вмъкване → Добавки → Качване на моята добавка → изберете `manifest.xml`.
 
+### Инсталиране от флашка (Windows, без програми)
+
+`npm run usb` създава `usb-package.zip` с `manifest.xml`, `Install.cmd`, `Uninstall.cmd` и `ПРОЧЕТИ.txt`.
+Копирате папката на флашка, на компютъра щраквате два пъти `Install.cmd` и отваряте Word.
+Инсталаторът записва manifest-а в профила на потребителя и го регистрира в Word
+(`HKCU\Software\Microsoft\Office\16.0\WEF\Developer`); не са нужни администраторски права.
+Файловете на добавката се зареждат от GitHub Pages (`https://spasoff.github.io/Word-plugin/`), които се
+обновяват автоматично при всяко сливане в `main` (`.github/workflows/pages.yml`), затова е нужен интернет.
+
 ### Публикуване
 
 `BASE_URL=https://адрес-на-хостинга npm run build` създава папка `dist/` (включително `dist/manifest.xml`),

@@ -118,7 +118,7 @@ const manifest = `<?xml version="1.0" encoding="UTF-8"?>
   <HighResolutionIconUrl DefaultValue="${BASE}/assets/logo-64.png" />
   <SupportUrl DefaultValue="https://github.com/spasoff/Word-plugin" />
   <AppDomains>
-    <AppDomain>${BASE}</AppDomain>
+    <AppDomain>${new URL(BASE).origin}</AppDomain>
   </AppDomains>
   <Hosts>
     <Host Name="Document" />
