@@ -1,0 +1,57 @@
+import { convertBg } from './bg/convert';
+import { convertEn } from './en/convert';
+import type { Kind, Lang } from './types';
+
+export { ConversionError, parseNumber } from './parse';
+export type { Kind, Lang } from './types';
+export { KINDS, bracketed } from './types';
+
+/** Adding a language = adding one converter here. */
+const CONVERTERS: Record<Lang, (text: string, kind: Kind) => string> = {
+  bg: convertBg,
+  en: convertEn,
+};
+
+/** Converts the selected text to words. Throws ConversionError with a user-facing message. */
+export function convert(text: string, kind: Kind, lang: Lang = 'bg'): string {
+  return CONVERTERS[lang](text, kind);
+}
+
+/**
+ * Guesses the kind from symbols in the selection, for a single "Convert" button:
+ * "$1000" -> usd, "25%" -> percent, "12.03.2025" -> date, "68134.4082.125" -> id.
+ */
+export function detectKind(text: string): Kind {
+  const t = text.trim().toLowerCase();
+  if (/\$|usd|долар/.test(t)) return 'usd';
+  if (/€|eur|евро/.test(t)) return 'eur';
+  if (/лв|bgn|лев/.test(t)) return 'bgn';
+  if (/%|процент|percent/.test(t)) return 'percent';
+  if (/кв\.?\s*м|m2|m²|sq\.?\s*m/.test(t)) return 'sqm';
+  if (/куб\.?\s*м|m3|m³/.test(t)) return 'cubic';
+  if (/дка|декар/.test(t)) return 'decare';
+  if (/^\d{1,2}\.\d{1,2}\.\d{4}/.test(t)) return 'date';
+  if (/^\d{1,2}:\d{2}$/.test(t)) return 'time';
+  if (/^\d+\s*\/\s*\d+$/.test(t)) return 'fraction';
+  if (/^[ivxlcdm]+$/.test(t)) return 'ordinal';
+  if (/^\d{1,3}([.\s\u00a0]\d{3})+(,\d+)?$/.test(t)) return 'number';
+  if (/^\d+(\.\d+){2,}$/.test(t) || /^\d+[-/]\d+/.test(t)) return 'id';
+  if (/\d\s*(м|m)\.?$/.test(t)) return 'meter';
+  return 'number';
+}
+
+/**
+ * Suggests the kind to use for a new selection ("Suggestion Format").
+ * Symbols in the text win ("$", "%", "кв.м."...). A bare number like "39 024,83" gets
+ * the kind the user chose last time, if it can be read that way; otherwise "number".
+ */
+export function suggestKind(text: string, lastKind?: Kind, lang: Lang = 'bg'): Kind {
+  const detected = detectKind(text);
+  if (detected !== 'number' || !lastKind || lastKind === 'number') return detected;
+  try {
+    convert(text, lastKind, lang);
+    return lastKind;
+  } catch {
+    return detected;
+  }
+}

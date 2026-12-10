@@ -1,0 +1,27 @@
+{
+  "name": "word-numbers-to-words",
+  "version": "0.1.0",
+  "description": "Word add-in: numbers to words in Bulgarian and English",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p ."
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/spasoff/word-plugin.git"
+  },
+  "license": "UNLICENSED",
+  "bugs": {
+    "url": "https://github.com/spasoff/word-plugin/issues"
+  },
+  "homepage": "https://github.com/spasoff/word-plugin#readme",
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  },
+  "private": true,
+  "type": "module"
+}
