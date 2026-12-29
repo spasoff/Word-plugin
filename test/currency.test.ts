@@ -5,6 +5,7 @@ const affix = (
   kind: CurrencyKind, prefix: CurrencyPrefix, name: string, number: string, before = '', after = '',
 ) => {
   const a = currencyAffixes({ kind, prefix, name, number, before, after });
+  expect(a.marker).toBe('');
   return `${a.prefix}|${a.suffix}`;
 };
 
@@ -47,6 +48,23 @@ describe('currencyAffixes', () => {
 
   it('a word that merely ends in a code is not a marker', () => {
     expect(affix('eur', 'code', '', '5', 'entrepreneur ')).toBe('EUR\u00a0|');
+  });
+});
+
+describe('sign or code after the number', () => {
+  const after = (kind: CurrencyKind, prefix: CurrencyPrefix, number: string, text = '') =>
+    currencyAffixes({ kind, prefix, position: 'after', name: 'евро', number, before: '', after: text });
+
+  it('goes between the number and the brackets', () => {
+    expect(after('eur', 'sign', '100')).toEqual({ prefix: '', marker: '\u00a0€', suffix: ' евро' });
+    expect(after('usd', 'code', '100')).toEqual({ prefix: '', marker: '\u00a0USD', suffix: ' евро' });
+  });
+
+  it('nothing is added for "none", for a currency without a sign, or when already marked', () => {
+    expect(after('eur', 'none', '100').marker).toBe('');
+    expect(after('bgn', 'sign', '100').marker).toBe('');
+    expect(after('usd', 'sign', '$100').marker).toBe('');
+    expect(after('eur', 'sign', '100', ' €').marker).toBe('');
   });
 });
 

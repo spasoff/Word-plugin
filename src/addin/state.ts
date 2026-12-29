@@ -1,4 +1,4 @@
-import type { CurrencyPrefix, Kind, Lang } from '../core';
+import type { CurrencyPosition, CurrencyPrefix, Kind, Lang } from '../core';
 
 /**
  * Settings shared by the ribbon, the shortcuts and the task pane.
@@ -11,10 +11,12 @@ export type DefaultKind = 'last' | Kind;
 
 interface State {
   lastKind?: Kind; lang: Lang; defaultKind: DefaultKind; offerChoice: boolean;
-  currencyPrefix: CurrencyPrefix; currencyName: boolean;
+  currencyPrefix: CurrencyPrefix; currencyPosition: CurrencyPosition; currencyName: boolean;
 }
 
-const DEFAULTS: State = { lang: 'bg', defaultKind: 'last', offerChoice: true, currencyPrefix: 'none', currencyName: true };
+const DEFAULTS: State = {
+  lang: 'bg', defaultKind: 'last', offerChoice: true, currencyPrefix: 'none', currencyPosition: 'before', currencyName: true,
+};
 
 function read(): State {
   try {
@@ -42,6 +44,9 @@ export const state = {
   /** Written before the number for a currency format: nothing, "€" or "EUR". */
   get currencyPrefix(): CurrencyPrefix { return read().currencyPrefix; },
   set currencyPrefix(prefix: CurrencyPrefix) { write({ currencyPrefix: prefix }); },
+  /** The sign or code goes before or after the number: "€100" / "100 €". */
+  get currencyPosition(): CurrencyPosition { return read().currencyPosition; },
+  set currencyPosition(position: CurrencyPosition) { write({ currencyPosition: position }); },
   /** Write the currency name after the brackets: "… (…) евро". */
   get currencyName(): boolean { return read().currencyName; },
   set currencyName(on: boolean) { write({ currencyName: on }); },

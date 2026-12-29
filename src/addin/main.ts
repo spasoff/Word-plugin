@@ -1,6 +1,9 @@
 /* global Office */
 import './taskpane.css';
-import { CURRENCIES, CURRENCY_PREFIXES, ConversionError, type CurrencyPrefix, type Kind, type Lang } from '../core';
+import {
+  CURRENCIES, CURRENCY_POSITIONS, CURRENCY_PREFIXES, ConversionError,
+  type CurrencyPosition, type CurrencyPrefix, type Kind, type Lang,
+} from '../core';
 import { APPLY_ACTION, FORMATS, LANG_ACTIONS, RIBBON, TOGGLE_LANG_ACTION, defaultShortcuts, formatOf } from './formats';
 import { comboFromEvent, conflicts, currentShortcuts, saveShortcuts, shortcutsSupported } from './shortcuts';
 import { state, type DefaultKind } from './state';
@@ -57,7 +60,9 @@ const UI = {
     choiceText: 'Предлагай избор („Цялото“ / „Само“)',
     choiceHint: 'Вкл.: при число като „13 125“ панелът предлага бутони за маркиране. Изкл.: чака да маркирате сами.',
     currency: 'Валута',
-    currencyPrefix: 'Преди числото',
+    currencyPrefix: 'Знак или код',
+    currencyPosition: 'Място на знака или кода',
+    currencyPositions: { before: 'Преди числото', after: 'След числото' },
     currencyPrefixes: { none: 'Нищо', sign: (s: string) => `Знак (${s})`, code: (c: string) => `Код (${c})` },
     currencyName: 'Име на валутата след скобите',
     currencyHint: 'Важи за всички валути и езици. Ако знакът, кодът или името вече са написани до числото, не се добавят втори път.',
@@ -88,7 +93,9 @@ const UI = {
     choiceText: 'Offer a choice ("All" / "Only")',
     choiceHint: 'On: for a number like "13 125" the panel offers buttons to select it. Off: waits for you to select.',
     currency: 'Currency',
-    currencyPrefix: 'Before the number',
+    currencyPrefix: 'Sign or code',
+    currencyPosition: 'Place of the sign or code',
+    currencyPositions: { before: 'Before the number', after: 'After the number' },
     currencyPrefixes: { none: 'Nothing', sign: (s: string) => `Sign (${s})`, code: (c: string) => `Code (${c})` },
     currencyName: 'Currency name after the brackets',
     currencyHint: 'Applies to all currencies and languages. A sign, code or name already written next to the number is not added again.',
@@ -120,7 +127,9 @@ function setStatus(id: string, text: string, isError = false): void {
 /** Runs a conversion from the ribbon, a shortcut or the pane, and remembers the format. */
 async function run(kind: Kind | ((t: Target) => Kind)): Promise<void> {
   try {
-    state.lastKind = await convertTarget(kind, state.lang, { prefix: state.currencyPrefix, name: state.currencyName });
+    state.lastKind = await convertTarget(kind, state.lang, {
+      prefix: state.currencyPrefix, position: state.currencyPosition, name: state.currencyName,
+    });
     setStatus('status', t().done);
   } catch (err) {
     setStatus('status', message(err), true);
@@ -273,6 +282,12 @@ function renderSettings(): void {
   $('currency-label').textContent = s.currency;
   $('currency-prefix-label').textContent = s.currencyPrefix;
   $('currency-name-text').textContent = s.currencyName;
+  $('currency-position-label').textContent = s.currencyPosition;
+  const position = $('currency-position') as HTMLSelectElement;
+  position.replaceChildren(
+    ...CURRENCY_POSITIONS.map((p) => new Option(s.currencyPositions[p], p, false, p === state.currencyPosition)),
+  );
+  position.disabled = state.currencyPrefix === 'none';
   $('currency-hint').textContent = s.currencyHint;
   ($('currency-name') as HTMLInputElement).checked = state.currencyName;
   const signs = Object.values(CURRENCIES).flatMap((c) => c.sign ?? []).join(', ');
@@ -411,6 +426,9 @@ async function initPane(): Promise<void> {
   });
   ($('currency-prefix') as HTMLSelectElement).addEventListener('change', (e) => {
     state.currencyPrefix = (e.target as HTMLSelectElement).value as CurrencyPrefix;
+  });
+  ($('currency-position') as HTMLSelectElement).addEventListener('change', (e) => {
+    state.currencyPosition = (e.target as HTMLSelectElement).value as CurrencyPosition;
   });
   ($('currency-name') as HTMLInputElement).addEventListener('change', (e) => {
     state.currencyName = (e.target as HTMLInputElement).checked;

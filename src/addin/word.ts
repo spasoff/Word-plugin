@@ -1,12 +1,14 @@
 /* global Word */
 import {
   bracketed, convert, currencyAffixes, currencyName, findNumberAt, insertionOffset, isCurrency, suggestKind,
-  type CurrencyPrefix, type Kind, type Lang,
+  type CurrencyPosition, type CurrencyPrefix, type Kind, type Lang,
 } from '../core';
 
 /** Settings → Currency. */
 export interface CurrencyOptions {
   prefix: CurrencyPrefix;
+  /** The sign or code goes before or after the number. */
+  position?: CurrencyPosition;
   /** Write the currency name after the brackets. */
   name: boolean;
 }
@@ -132,7 +134,7 @@ export function suggestion(target: Target, lastKind: Kind | undefined, lang: Lan
 /**
  * Converts the selected number, or the number under the cursor, and inserts " (words)" right
  * after it, notarial style: "39 024,83 евро" -> "39 024,83 (тридесет и девет хиляди … евроцента) евро".
- * For a currency, `currency` may add a sign or code before the number and the name after the brackets.
+ * For a currency, `currency` may add a sign or code before or after the number and the name after the brackets.
  * Leaves the cursor after what was inserted. `kind` may be a function of the target, for "Apply".
  */
 export async function convertTarget(
@@ -167,12 +169,13 @@ export async function convertTarget(
       }
     }
 
-    let affixes = { prefix: '', suffix: '' };
+    let affixes = { prefix: '', marker: '', suffix: '' };
     if (isCurrency(chosen) && (currency.prefix !== 'none' || currency.name)) {
       const around = await textAround(ctx, anchor);
       affixes = currencyAffixes({
         kind: chosen,
         prefix: currency.prefix,
+        position: currency.position,
         name: currency.name ? currencyName(text, chosen, lang) : '',
         number: numberText,
         // When the number could not be narrowed down, the anchor is the whole selection.
@@ -182,7 +185,7 @@ export async function convertTarget(
     }
 
     if (affixes.prefix) anchor.insertText(affixes.prefix, Word.InsertLocation.before);
-    let inserted = anchor.insertText(bracketed(words), Word.InsertLocation.after);
+    let inserted = anchor.insertText(affixes.marker + bracketed(words), Word.InsertLocation.after);
     if (affixes.suffix) inserted = inserted.insertText(affixes.suffix, Word.InsertLocation.after);
     inserted.select(Word.SelectionMode.end);
     await ctx.sync();

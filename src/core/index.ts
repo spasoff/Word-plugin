@@ -7,7 +7,10 @@ export { ConversionError, parseNumber } from './parse';
 export type { Kind, Lang } from './types';
 export { KINDS, bracketed } from './types';
 export { findNumberAt, kindFromUnit, type NumberSpan } from './cursor';
-export { CURRENCIES, CURRENCY_PREFIXES, currencyAffixes, isCurrency, type CurrencyKind, type CurrencyPrefix } from './currency';
+export {
+  CURRENCIES, CURRENCY_POSITIONS, CURRENCY_PREFIXES, currencyAffixes, isCurrency,
+  type CurrencyKind, type CurrencyPosition, type CurrencyPrefix,
+} from './currency';
 import { kindFromUnit } from './cursor';
 
 interface Language {
