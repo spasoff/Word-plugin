@@ -22,6 +22,7 @@ const TEXT = {
     insertHint: 'Текстът се вмъква на мястото на курсора.',
     inserted: 'Вмъкнато.',
     noReps: 'Няма вписани управители или представители.',
+    deleted: 'Внимание: фирмата е заличена от Търговския регистър.',
     errors: {
       not_configured: 'Проверката в Търговския регистър още не е включена.',
       invalid: 'Номерът не е валиден ЕИК.',
@@ -47,6 +48,7 @@ const TEXT = {
     insertHint: 'The text is inserted at the cursor.',
     inserted: 'Inserted.',
     noReps: 'No managers or representatives are registered.',
+    deleted: 'Warning: the company is struck off the Trade Register.',
     errors: {
       not_configured: 'The Trade Register check is not switched on yet.',
       invalid: 'The number is not a valid UIC.',
@@ -107,10 +109,11 @@ function render(): void {
     row(t().name, quoted(company.fullName), quoted(company.fullName), mentions(paragraph, company.name)),
   ];
   if (company.address) {
-    rows.push(row(t().seat, company.address, company.address, addressParts(company).every((p) => mentions(paragraph, p))));
+    rows.push(row(t().seat, quoted(company.address), quoted(company.address), addressParts(company).every((p) => mentions(paragraph, p))));
   }
-  for (const person of company.representatives) rows.push(row(t().reps, person, person, mentions(paragraph, person)));
-  if (!company.representatives.length) rows.push(el('p', 'hint left', t().noReps));
+  for (const person of company.representatives) rows.push(row(t().reps, quoted(person), quoted(person), mentions(paragraph, person)));
+  if (company.deleted) rows.unshift(el('p', 'preview error', company.stateNote ? `${t().deleted} (${company.stateNote})` : t().deleted));
+  else if (!company.representatives.length) rows.push(el('p', 'hint left', t().noReps));
   if (company.representation) rows.push(el('p', 'hint left', `${t().representation}: ${company.representation}`));
   const all = el('button', 'primary', t().insertAll);
   all.addEventListener('click', () => {

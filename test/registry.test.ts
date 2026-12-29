@@ -28,16 +28,50 @@ describe('parseCompany', () => {
       representatives: ['ОГНЯН ИВАНОВ ДОНЕВ'],
       representation: '',
       status: 2,
+      deleted: false,
+      stateNote: '',
     });
   });
 
   it('lists several managers and how they represent the company', () => {
     const company = parseCompany(withFields(
       field('CR_F_7_L', `${record('ИВАН ПЕТРОВ ИВАНОВ, Държава: БЪЛГАРИЯ')}<hr class='hr--report' />${record('MARIA &amp; SCHMIDT, Държава: ГЕРМАНИЯ')}`),
-      field('CR_F_11_L', record('Начин на представляване: заедно и поотделно')),
+      field('CR_F_11_L', record('по друг начин:<br />ВСЕКИ ДВАМА ОТ УПРАВИТЕЛИТЕ ЗАЕДНО')),
+      field('CR_F_3_L', record('Еднолично дружество с ограничена отговорност\n')),
     ));
     expect(company?.representatives).toEqual(['ИВАН ПЕТРОВ ИВАНОВ', 'MARIA & SCHMIDT']);
-    expect(company?.representation).toBe('заедно и поотделно');
+    expect(company?.representation).toBe('ВСЕКИ ДВАМА ОТ УПРАВИТЕЛИТЕ ЗАЕДНО');
+    expect(company?.legalForm).toBe('Еднолично дружество с ограничена отговорност');
+  });
+
+  // Shapes below were seen in real answers for 131129282, 131071587 and 104111084.
+  it('skips struck-out entries and accepts a company as representative', () => {
+    const erased = "<div class='record-container record-container--preview'><div class='erasure-text-inline'><i class='ui-icon ui-icon-erased mr-1'></i>Заличено обстоятелство.</div></div>";
+    const company = parseCompany(withFields(
+      field('CR_F_10_L', record('&quot;ЛИДЛ БЪЛГАРИЯ&quot; ЕООД, ЕИК/ПИК 130993772, Държава: БЪЛГАРИЯ')),
+      field('CR_F_11_L', erased),
+    ));
+    expect(company?.representatives).toEqual(['"ЛИДЛ БЪЛГАРИЯ" ЕООД, ЕИК/ПИК 130993772']);
+    expect(company?.representation).toBe('');
+  });
+
+  it('reads a housing estate before the street', () => {
+    const company = parseCompany(withFields(field('CR_F_5_L', record(
+      'Държава: БЪЛГАРИЯ<br/>Област: София (столица), Община: Столична<br />Населено място: гр. София, п.к. 1233<br />р-н Сердика<br />'
+      + 'ж.к. ж.к. Банишора, бул./ул. ул. Скопие № 1А ',
+    ))));
+    expect(company?.address).toBe('гр. София, п.к. 1233, р-н Сердика, ж.к. Банишора, ул. Скопие № 1А');
+  });
+
+  it('flags a deleted company and cleans its name', () => {
+    const company = parseCompany({
+      deedStatus: 4, companyName: 'ВЕТА ФАРМА', uic: '104111084',
+      fullName: '"ВЕТА ФАРМА" АД<span class="text-dark">&nbsp;-&nbsp;Заличен търговец/ЮЛНЦ</span>',
+      sections: [{ nameCode: 'CR_GL_GENERAL_STATUS_L', subDeeds: [{ groups: [{ fields: [
+        { nameCode: 'CR_F_5_L', htmlData: '' }, field('CR_F_27_L', record('Заличен търговец/ЮЛНЦ')),
+      ] }] }] }],
+    });
+    expect(company).toMatchObject({ fullName: '"ВЕТА ФАРМА" АД', deleted: true, stateNote: 'Заличен търговец/ЮЛНЦ', address: '', representatives: [] });
   });
 
   it('keeps block, entrance and flat, and a foreign country', () => {

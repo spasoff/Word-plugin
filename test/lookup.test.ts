@@ -29,6 +29,7 @@ describe('worker lookup', () => {
     [answer('', 429), 503, 'busy'],
     [answer('{}', 404), 404, 'not_found'],
     [answer('{"code":"NotFound"}'), 404, 'not_found'],
+    [answer(''), 404, 'not_found'], // what the portal really sends for an unknown number
     [answer('<html>', 200), 502, 'unavailable'],
     [answer('', 500), 502, 'unavailable'],
     [vi.fn(async () => { throw new Error('offline'); }) as unknown as typeof fetch, 502, 'unavailable'],

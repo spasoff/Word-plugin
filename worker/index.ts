@@ -64,9 +64,13 @@ export async function lookup(eik: string, fetcher: typeof fetch = fetch): Promis
   if (upstream.status === 429) return json({ error: 'busy' }, 503, 0);
   if (upstream.status === 404 || upstream.status === 400) return json({ error: 'not_found' }, 404, NOT_FOUND_TTL);
   if (!upstream.ok) return json({ error: 'unavailable' }, 502, 0);
+  // For a number that no company has, the portal answers 200 with an empty body.
+  const body = await upstream.text().catch(() => null);
+  if (body === null) return json({ error: 'unavailable' }, 502, 0);
+  if (!body.trim()) return json({ error: 'not_found' }, 404, NOT_FOUND_TTL);
   let data: unknown;
   try {
-    data = await upstream.json();
+    data = JSON.parse(body);
   } catch {
     return json({ error: 'unavailable' }, 502, 0);
   }

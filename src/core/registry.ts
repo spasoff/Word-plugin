@@ -31,8 +31,12 @@ export interface Company {
   representatives: string[];
   /** How they represent the company ("заедно и поотделно"), when registered. */
   representation: string;
-  /** Raw status number of the register (2 was seen for an active company). */
+  /** Raw status number of the register: 2 was seen for active companies, 4 for a deleted one. */
   status: number | null;
+  /** The company is struck off the register ("Заличен търговец"). Its other facts are then empty. */
+  deleted: boolean;
+  /** What the register says about the state of the company, when it says anything: "Заличен търговец/ЮЛНЦ". */
+  stateNote: string;
 }
 
 interface PortalField { nameCode?: string; htmlData?: string }
@@ -51,6 +55,7 @@ const FIELD = {
   managers: 'CR_F_7_L',
   representatives: 'CR_F_10_L',
   representation: 'CR_F_11_L',
+  state: 'CR_F_27_L',
 } as const;
 const GENERAL_SECTION = 'CR_GL_GENERAL_STATUS_L';
 
@@ -72,9 +77,12 @@ function lines(html: string): string[] {
     .filter(Boolean);
 }
 
-/** One block of text per register entry (a field can hold several people). */
+/** An entry that was struck out keeps its place with this text instead of a value. */
+const ERASED = /^Заличено обстоятелство\.?$/i;
+
+/** One block of text per register entry (a field can hold several people). Struck-out entries are skipped. */
 function records(html: string): string[] {
-  return html.split(/<hr[^>]*>|<\/div>/i).map((part) => lines(part).join(' ')).filter(Boolean);
+  return html.split(/<hr[^>]*>|<\/div>/i).map((part) => lines(part).join(' ')).filter((r) => r && !ERASED.test(r));
 }
 
 function fields(deed: PortalDeed): Map<string, string> {
@@ -115,8 +123,8 @@ function parseSeat(html: string): Pick<Company, 'address' | 'region' | 'municipa
     } else if ((m = line.match(/^Населено място:\s*(.+)$/i))) {
       settlement = m[1].trim();
     } else {
-      // "бул./ул. ул. ИЛИЕНСКО ШОСЕ № 16": the label repeats the type that the value already has.
-      rest.push(line.replace(/^бул\.\/ул\.\s*/i, '').trim());
+      // "ж.к. ж.к. Банишора, бул./ул. ул. Скопие № 1А": each label repeats the type the value already has.
+      rest.push(line.replace(/бул\.\/ул\.\s*/gi, '').replace(/ж\.к\.\s*(?=ж\.к\.)/gi, '').trim());
     }
   }
   const address = [settlement, ...rest, country].filter(Boolean).join(', ');
@@ -137,20 +145,25 @@ export function parseCompany(data: unknown): Company | null {
   const deed = data as PortalDeed;
   if (typeof deed.uic !== 'string' || !/^\d{9,13}$/.test(deed.uic)) return null;
   const f = fields(deed);
-  const text = (code: string) => lines(f.get(code) ?? '').join(' ');
+  const text = (code: string) => records(f.get(code) ?? '').join(' ');
   const name = (deed.companyName ?? '').trim() || text(FIELD.name);
   if (!name) return null;
   const representatives = [...people(f.get(FIELD.managers)), ...people(f.get(FIELD.representatives))];
+  // For a deleted company the portal appends a note in a <span> to the name.
+  const fullName = lines((deed.fullName ?? '').replace(/<span[\s\S]*$/i, '')).join(' ');
+  const stateNote = text(FIELD.state);
   return {
     eik: deed.uic,
     name,
     legalForm: text(FIELD.legalForm),
-    fullName: (deed.fullName ?? '').trim() || name,
+    fullName: fullName || name,
     transliteration: text(FIELD.transliteration),
     ...parseSeat(f.get(FIELD.seat) ?? ''),
     representatives: [...new Set(representatives)],
-    representation: text(FIELD.representation).replace(/^Начин на представляване:\s*/i, ''),
+    representation: text(FIELD.representation).replace(/^по друг начин:\s*/i, ''),
     status: typeof deed.deedStatus === 'number' ? deed.deedStatus : null,
+    deleted: deed.deedStatus === 4 || /заличен/i.test(stateNote),
+    stateNote,
   };
 }
 

@@ -45,8 +45,8 @@ export function addressParts(company: Company): string[] {
 /** One sentence with everything, the way a party is introduced in a deed. */
 export function companyClause(company: Company): string {
   const parts = [`${quoted(company.fullName)}, ЕИК ${company.eik}`];
-  if (company.address) parts.push(`със седалище и адрес на управление: ${company.address}`);
+  if (company.address) parts.push(`със седалище и адрес на управление: ${quoted(company.address)}`);
   const reps = company.representatives;
-  if (reps.length) parts.push(`представлявано от ${reps.length > 1 ? `${reps.slice(0, -1).join(', ')} и ${reps[reps.length - 1]}` : reps[0]}`);
+  if (reps.length) parts.push(`представлявано от ${quoted(reps.length > 1 ? `${reps.slice(0, -1).join(', ')} и ${reps[reps.length - 1]}` : reps[0])}`);
   return parts.join(', ');
 }
