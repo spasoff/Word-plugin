@@ -67,6 +67,18 @@ const UI = {
     currencyPositions: { before: 'Преди числото', after: 'След числото' },
     currencyPrefixes: { none: 'Нищо', sign: (s: string) => `Знак (${s})`, code: (c: string) => `Код (${c})` },
     currencyName: 'Име на валутата след скобите',
+    units: 'Мерни единици',
+    unitAbbr: 'Съкращение след числото (дка, м², кг)',
+    unitWord: 'Пълна дума след скобите (декара)',
+    unitsHint: 'Важи за метри, кв.м., куб.м., декари, хектари, килограми и тонове: 5 дка (пет) декара. При изключена дума тя остава в скобите.',
+    date: 'Дата',
+    dateAbbr: '„г.“ след датата',
+    dateWord: '„година“ след скобите',
+    bracketText: 'Текст в скобите',
+    bracketStyles: { plain: 'Като документа', italic: 'Курсив' },
+    resetAll: 'Възстанови по подразбиране',
+    resetConfirm: 'Натиснете отново за потвърждение',
+    resetDone: 'Настройките са върнати към началните.',
     percent: 'Процент',
     percentSign: 'Знак %',
     percentPosition: 'Място на знака',
@@ -105,6 +117,18 @@ const UI = {
     currencyPositions: { before: 'Before the number', after: 'After the number' },
     currencyPrefixes: { none: 'Nothing', sign: (s: string) => `Sign (${s})`, code: (c: string) => `Code (${c})` },
     currencyName: 'Currency name after the brackets',
+    units: 'Measure units',
+    unitAbbr: 'Short form after the number (daa, m², kg)',
+    unitWord: 'Full word after the brackets (decares)',
+    unitsHint: 'For metres, sq. m, cu. m, decares, hectares, kilograms and tonnes: 5 daa (five) decares. With the word switched off it stays inside the brackets.',
+    date: 'Date',
+    dateAbbr: '"г." after the date',
+    dateWord: '"година" after the brackets',
+    bracketText: 'Text in the brackets',
+    bracketStyles: { plain: 'Same as the document', italic: 'Italic' },
+    resetAll: 'Reset to default',
+    resetConfirm: 'Press again to confirm',
+    resetDone: 'The settings are back to their defaults.',
     percent: 'Percent',
     percentSign: '% sign',
     percentPosition: 'Place of the sign',
@@ -141,6 +165,9 @@ function convertOptions(): ConvertOptions {
   return {
     currency: { prefix: state.currencyPrefix, position: state.currencyPosition, name: state.currencyName },
     percent: { sign: state.percentSign, position: state.percentPosition, word: state.percentWord },
+    units: { abbr: state.unitAbbr, word: state.unitWord },
+    date: { abbr: state.dateAbbr, word: state.dateWord },
+    italic: state.italic,
   };
 }
 
@@ -297,6 +324,23 @@ function renderSettings(): void {
   $('choice-hint').textContent = s.choiceHint;
   ($('offer-choice') as HTMLInputElement).checked = state.offerChoice;
   $('default-hint').textContent = s.defaultHint;
+  $('units-label').textContent = s.units;
+  $('unit-abbr-text').textContent = s.unitAbbr;
+  $('unit-word-text').textContent = s.unitWord;
+  $('units-hint').textContent = s.unitsHint;
+  ($('unit-abbr') as HTMLInputElement).checked = state.unitAbbr;
+  ($('unit-word') as HTMLInputElement).checked = state.unitWord;
+  $('date-label').textContent = s.date;
+  $('date-abbr-text').textContent = s.dateAbbr;
+  $('date-word-text').textContent = s.dateWord;
+  ($('date-abbr') as HTMLInputElement).checked = state.dateAbbr;
+  ($('date-word') as HTMLInputElement).checked = state.dateWord;
+  $('bracket-label').textContent = s.bracketText;
+  ($('bracket-style') as HTMLSelectElement).replaceChildren(
+    new Option(s.bracketStyles.plain, 'plain', false, !state.italic),
+    new Option(s.bracketStyles.italic, 'italic', false, state.italic),
+  );
+  if (!resetArmed) $('reset-all').textContent = s.resetAll;
   $('percent-label').textContent = s.percent;
   $('percent-sign-text').textContent = s.percentSign;
   $('percent-position-label').textContent = s.percentPosition;
@@ -371,6 +415,27 @@ function renderSettings(): void {
       return row;
     }),
   );
+}
+
+/** "Reset to default" asks once more before it clears the settings: confirm() is not available in a task pane. */
+let resetArmed = false;
+let resetTimer: number | undefined;
+
+function onResetAll(): void {
+  window.clearTimeout(resetTimer);
+  if (!resetArmed) {
+    resetArmed = true;
+    $('reset-all').textContent = t().resetConfirm;
+    setStatus('reset-status', '');
+    resetTimer = window.setTimeout(() => {
+      resetArmed = false;
+      $('reset-all').textContent = t().resetAll;
+    }, 5000);
+    return;
+  }
+  resetArmed = false;
+  state.reset();
+  setStatus('reset-status', t().resetDone);
 }
 
 async function onSaveShortcuts(): Promise<void> {
@@ -457,6 +522,17 @@ async function initPane(): Promise<void> {
   ($('currency-prefix') as HTMLSelectElement).addEventListener('change', (e) => {
     state.currencyPrefix = (e.target as HTMLSelectElement).value as CurrencyPrefix;
   });
+  const onSwitch = (id: string, set: (on: boolean) => void) => {
+    ($(id) as HTMLInputElement).addEventListener('change', (e) => set((e.target as HTMLInputElement).checked));
+  };
+  onSwitch('unit-abbr', (on) => { state.unitAbbr = on; });
+  onSwitch('unit-word', (on) => { state.unitWord = on; });
+  onSwitch('date-abbr', (on) => { state.dateAbbr = on; });
+  onSwitch('date-word', (on) => { state.dateWord = on; });
+  ($('bracket-style') as HTMLSelectElement).addEventListener('change', (e) => {
+    state.italic = (e.target as HTMLSelectElement).value === 'italic';
+  });
+  $('reset-all').addEventListener('click', onResetAll);
   ($('percent-sign') as HTMLInputElement).addEventListener('change', (e) => {
     state.percentSign = (e.target as HTMLInputElement).checked;
   });

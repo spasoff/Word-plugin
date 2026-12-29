@@ -11,12 +11,22 @@ const CURRENCIES: Record<'eur' | 'bgn' | 'usd', { main: Noun; sub: Noun }> = {
   usd: { main: { one: 'US dollar', many: 'US dollars' }, sub: { one: 'cent', many: 'cents' } },
 };
 
-const MEASURES: Record<'percent' | 'meter' | 'sqm' | 'cubic' | 'decare', Noun> = {
+type MeasuredKind = 'percent' | 'meter' | 'sqm' | 'cubic' | 'decare' | 'hectare' | 'kilogram' | 'ton';
+
+const MEASURES: Record<MeasuredKind, Noun> = {
   percent: { one: 'percent', many: 'percent' },
   meter: { one: 'metre', many: 'metres' },
   sqm: { one: 'square metre', many: 'square metres' },
   cubic: { one: 'cubic metre', many: 'cubic metres' },
   decare: { one: 'decare', many: 'decares' },
+  hectare: { one: 'hectare', many: 'hectares' },
+  kilogram: { one: 'kilogram', many: 'kilograms' },
+  ton: { one: 'tonne', many: 'tonnes' },
+};
+
+/** Short forms written right after the number: "5 ha (five) hectares". */
+const ABBREVIATIONS: Record<MeasuredKind, string> = {
+  percent: '%', meter: 'm', sqm: 'm²', cubic: 'm³', decare: 'daa', hectare: 'ha', kilogram: 'kg', ton: 't',
 };
 
 const MONTHS = [
@@ -47,9 +57,16 @@ function measure(p: ParsedNumber, noun: Noun): string {
   return `${m.number} ${m.unit}`;
 }
 
-/** "15" -> "петнадесет" + "процента" (or the English words), for "15% (петнадесет) процента". */
-export function percentPartsEn(text: string): { number: string; unit: string } {
-  return measureParts(parseNumber(text), MEASURES.percent);
+function dateWords(text: string): string {
+  const d = parseDate(text);
+  return `the ${ordinalToWords(String(d.day))} of ${MONTHS[d.month - 1]} ${integerToWords(d.year)}`;
+}
+
+/** A measured amount or a date in three parts: the words, the full unit word and its short form. */
+export function unitPartsEn(text: string, kind: MeasuredKind | 'date'): { number: string; unit: string; abbr: string } {
+  // English dates take no "г." and no "year" after them.
+  if (kind === 'date') return { number: dateWords(text), unit: '', abbr: '' };
+  return { ...measureParts(parseNumber(text), MEASURES[kind]), abbr: ABBREVIATIONS[kind] };
 }
 
 function money(p: ParsedNumber, c: { main: Noun; sub: Noun }): string {
@@ -119,13 +136,12 @@ export function convertEn(text: string, kind: Kind): string {
     case 'ordinal':
       return ordinal(text);
     case 'percent': case 'meter': case 'sqm': case 'cubic': case 'decare':
+    case 'hectare': case 'kilogram': case 'ton':
       return measure(parseNumber(text), MEASURES[kind]);
     case 'eur': case 'bgn': case 'usd':
       return money(parseNumber(text), CURRENCIES[kind]);
-    case 'date': {
-      const d = parseDate(text);
-      return `the ${ordinalToWords(String(d.day))} of ${MONTHS[d.month - 1]} ${integerToWords(d.year)}`;
-    }
+    case 'date':
+      return dateWords(text);
     case 'time': {
       const t = parseTime(text);
       const hours = counted(String(t.hours), { one: 'hour', many: 'hours' });

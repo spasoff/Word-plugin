@@ -97,7 +97,7 @@ const groups = [
   ]),
   group('Numbers', 'Числа', 'Numbers', 'number', pick('number', 'ordinal', 'percent', 'fraction', 'fractionOver')),
   group('Money', 'Пари', 'Money', 'eur', pick('eur', 'bgn', 'usd')),
-  group('Measures', 'Мерки', 'Measures', 'sqm', pick('meter', 'sqm', 'cubic', 'decare')),
+  group('Measures', 'Мерки', 'Measures', 'sqm', pick('meter', 'sqm', 'cubic', 'decare', 'hectare', 'kilogram', 'ton')),
   group('Other', 'Дати и номера', 'Dates and IDs', 'date', pick('date', 'time', 'id', 'idDigits')),
 ];
 

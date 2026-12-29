@@ -80,3 +80,4 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--gold); out
 .field-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; margin-bottom: 8px; }
 .field-row select { width: auto; min-width: 150px; }
 .switch-row + .field-row { margin-top: 8px; }
+.switch-row + .switch-row { margin-top: 8px; }

@@ -22,12 +22,22 @@ const CURRENCIES: Record<'eur' | 'bgn' | 'usd', { main: BgNoun; sub: BgNoun }> =
   },
 };
 
-const MEASURES: Record<'percent' | 'meter' | 'sqm' | 'cubic' | 'decare', BgNoun> = {
+type MeasuredKind = 'percent' | 'meter' | 'sqm' | 'cubic' | 'decare' | 'hectare' | 'kilogram' | 'ton';
+
+const MEASURES: Record<MeasuredKind, BgNoun> = {
   percent: { one: 'процент', many: 'процента', gender: 'm' },
   meter: { one: 'метър', many: 'метра', gender: 'm' },
   sqm: { one: 'квадратен метър', many: 'квадратни метра', gender: 'm' },
   cubic: { one: 'кубичен метър', many: 'кубични метра', gender: 'm' },
   decare: { one: 'декар', many: 'декара', gender: 'm' },
+  hectare: { one: 'хектар', many: 'хектара', gender: 'm' },
+  kilogram: { one: 'килограм', many: 'килограма', gender: 'm' },
+  ton: { one: 'тон', many: 'тона', gender: 'm' },
+};
+
+/** Short forms written right after the number: "5 дка (пет) декара". */
+const ABBREVIATIONS: Record<MeasuredKind, string> = {
+  percent: '%', meter: 'м', sqm: 'м²', cubic: 'м³', decare: 'дка', hectare: 'ха', kilogram: 'кг', ton: 'т',
 };
 
 const MONTHS = [
@@ -59,9 +69,19 @@ function measure(p: ParsedNumber, noun: BgNoun): string {
   return `${m.number} ${m.unit}`;
 }
 
-/** "15" -> "петнадесет" + "процента" (or the English words), for "15% (петнадесет) процента". */
-export function percentPartsBg(text: string): { number: string; unit: string } {
-  return measureParts(parseNumber(text), MEASURES.percent);
+/** The date in words, without "година": "десети декември две хиляди двадесет и шеста". */
+function dateWords(text: string): string {
+  const d = parseDate(text);
+  return `${ordinalToWords(String(d.day), 'm')} ${MONTHS[d.month - 1]} ${ordinalToWords(d.year, 'f')}`;
+}
+
+/**
+ * A measured amount or a date in three parts, for "5 дка (пет) декара" and
+ * "10.12.2026 г. (десети декември …) година": the words, the full unit word and its short form.
+ */
+export function unitPartsBg(text: string, kind: MeasuredKind | 'date'): { number: string; unit: string; abbr: string } {
+  if (kind === 'date') return { number: dateWords(text), unit: 'година', abbr: 'г.' };
+  return { ...measureParts(parseNumber(text), MEASURES[kind]), abbr: ABBREVIATIONS[kind] };
 }
 
 function money(p: ParsedNumber, c: { main: BgNoun; sub: BgNoun }): string {
@@ -127,14 +147,13 @@ export function convertBg(text: string, kind: Kind): string {
     case 'ordinal':
       return ordinal(text);
     case 'percent': case 'meter': case 'sqm': case 'cubic': case 'decare':
+    case 'hectare': case 'kilogram': case 'ton':
       return measure(parseNumber(text), MEASURES[kind]);
     case 'eur': case 'bgn': case 'usd':
       return money(parseNumber(text), CURRENCIES[kind]);
-    case 'date': {
-      const d = parseDate(text);
+    case 'date':
       // "година" stays outside the brackets: 10.12.2026 (десети декември две хиляди двадесет и шеста) година
-      return `${ordinalToWords(String(d.day), 'm')} ${MONTHS[d.month - 1]} ${ordinalToWords(d.year, 'f')}`;
-    }
+      return dateWords(text);
     case 'time': {
       const t = parseTime(text);
       const hours = counted(String(t.hours), { one: 'час', many: 'часа', gender: 'm' });

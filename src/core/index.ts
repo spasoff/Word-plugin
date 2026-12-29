@@ -1,12 +1,14 @@
-import { convertBg, currencyNameBg, percentPartsBg } from './bg/convert';
+import { convertBg, currencyNameBg, unitPartsBg } from './bg/convert';
 import type { CurrencyKind } from './currency';
-import { convertEn, currencyNameEn, percentPartsEn } from './en/convert';
+import { convertEn, currencyNameEn, unitPartsEn } from './en/convert';
+import type { UnitKind } from './units';
 import type { Kind, Lang } from './types';
 
 export { ConversionError, parseNumber } from './parse';
 export type { Kind, Lang, SignPosition } from './types';
 export { KINDS, SIGN_POSITIONS, bracketed } from './types';
 export { percentAffixes } from './percent';
+export { MEASURE_KINDS, isMeasure, unitAffixes, type MeasureKind, type UnitKind } from './units';
 export { findNumberAt, kindFromUnit, type NumberSpan } from './cursor';
 export {
   CURRENCIES, CURRENCY_POSITIONS, CURRENCY_PREFIXES, currencyAffixes, isCurrency,
@@ -14,16 +16,19 @@ export {
 } from './currency';
 import { kindFromUnit } from './cursor';
 
+/** The words for the brackets, the full unit word for after them, and the unit's short form. */
+export interface UnitParts { number: string; unit: string; abbr: string }
+
 interface Language {
   convert: (text: string, kind: Kind) => string;
   currencyName: (text: string, kind: CurrencyKind) => string;
-  percentParts: (text: string) => { number: string; unit: string };
+  unitParts: (text: string, kind: UnitKind | 'percent') => UnitParts;
 }
 
 /** Adding a language = adding one entry here. */
 const LANGUAGES: Record<Lang, Language> = {
-  bg: { convert: convertBg, currencyName: currencyNameBg, percentParts: percentPartsBg },
-  en: { convert: convertEn, currencyName: currencyNameEn, percentParts: percentPartsEn },
+  bg: { convert: convertBg, currencyName: currencyNameBg, unitParts: unitPartsBg },
+  en: { convert: convertEn, currencyName: currencyNameEn, unitParts: unitPartsEn },
 };
 
 /** Converts the selected text to words. Throws ConversionError with a user-facing message. */
@@ -36,9 +41,15 @@ export function currencyName(text: string, kind: CurrencyKind, lang: Lang = 'bg'
   return LANGUAGES[lang].currencyName(text, kind);
 }
 
+/** A measured amount, a percentage or a date in parts: "пет" + "декара" + "дка". */
+export function unitParts(text: string, kind: UnitKind | 'percent', lang: Lang = 'bg'): UnitParts {
+  return LANGUAGES[lang].unitParts(text, kind);
+}
+
 /** A percentage as the number in words and the word for "percent": "петнадесет" + "процента". */
 export function percentParts(text: string, lang: Lang = 'bg'): { number: string; unit: string } {
-  return LANGUAGES[lang].percentParts(text);
+  const { number, unit } = unitParts(text, 'percent', lang);
+  return { number, unit };
 }
 
 /**
@@ -54,6 +65,8 @@ export function detectKind(text: string): Kind {
   if (/кв\.?\s*м|m2|m²|sq\.?\s*m/.test(t)) return 'sqm';
   if (/куб\.?\s*м|m3|m³/.test(t)) return 'cubic';
   if (/дка|декар/.test(t)) return 'decare';
+  const unit = kindFromUnit(t.replace(/^[^a-zа-я]*/, ''));
+  if (unit === 'hectare' || unit === 'kilogram' || unit === 'ton') return unit;
   if (/^\d{1,2}\.\d{1,2}\.\d{4}/.test(t)) return 'date';
   if (/^\d{1,2}:\d{2}$/.test(t)) return 'time';
   if (/^\d+\s*\/\s*\d+$/.test(t)) return 'fraction';

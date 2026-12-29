@@ -13,11 +13,13 @@ interface State {
   lastKind?: Kind; lang: Lang; defaultKind: DefaultKind; offerChoice: boolean;
   currencyPrefix: CurrencyPrefix; currencyPosition: CurrencyPosition; currencyName: boolean;
   percentSign: boolean; percentPosition: SignPosition; percentWord: boolean;
+  unitAbbr: boolean; unitWord: boolean; dateAbbr: boolean; dateWord: boolean; italic: boolean;
 }
 
 const DEFAULTS: State = {
   lang: 'bg', defaultKind: 'last', offerChoice: true, currencyPrefix: 'none', currencyPosition: 'before', currencyName: true,
   percentSign: true, percentPosition: 'after', percentWord: true,
+  unitAbbr: true, unitWord: true, dateAbbr: true, dateWord: true, italic: false,
 };
 
 function read(): State {
@@ -61,6 +63,26 @@ export const state = {
   /** Write the word after the brackets instead of inside them: "15% (петнадесет) процента". */
   get percentWord(): boolean { return read().percentWord; },
   set percentWord(on: boolean) { write({ percentWord: on }); },
+  /** Measure units: the short form after the number, "5 дка (…)". */
+  get unitAbbr(): boolean { return read().unitAbbr; },
+  set unitAbbr(on: boolean) { write({ unitAbbr: on }); },
+  /** Measure units: the full word after the brackets, "5 (пет) декара". */
+  get unitWord(): boolean { return read().unitWord; },
+  set unitWord(on: boolean) { write({ unitWord: on }); },
+  /** Dates: "г." after the date. */
+  get dateAbbr(): boolean { return read().dateAbbr; },
+  set dateAbbr(on: boolean) { write({ dateAbbr: on }); },
+  /** Dates: "година" after the brackets. */
+  get dateWord(): boolean { return read().dateWord; },
+  set dateWord(on: boolean) { write({ dateWord: on }); },
+  /** The words in the brackets are written in italic. */
+  get italic(): boolean { return read().italic; },
+  set italic(on: boolean) { write({ italic: on }); },
+  /** Back to the settings of a fresh install. */
+  reset(): void {
+    localStorage.setItem(KEY, JSON.stringify(DEFAULTS));
+    listeners.forEach((l) => l());
+  },
   get defaultKind(): DefaultKind { return read().defaultKind; },
   set defaultKind(kind: DefaultKind) { write({ defaultKind: kind }); },
   /** The format to fall back on for a bare number. */

@@ -248,6 +248,36 @@
                   </Icon>
                   <Action xsi:type="ExecuteFunction"><FunctionName>ConvertDecare</FunctionName></Action>
                 </Control>
+                <Control xsi:type="Button" id="NumWords.ConvertHectare">
+                  <Label resid="ConvertHectare.Label" />
+                  <Supertip><Title resid="ConvertHectare.Label" /><Description resid="ConvertHectare.Tip" /></Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.hectare.16" />
+                    <bt:Image size="32" resid="Icon.hectare.32" />
+                    <bt:Image size="80" resid="Icon.hectare.80" />
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>ConvertHectare</FunctionName></Action>
+                </Control>
+                <Control xsi:type="Button" id="NumWords.ConvertKilogram">
+                  <Label resid="ConvertKilogram.Label" />
+                  <Supertip><Title resid="ConvertKilogram.Label" /><Description resid="ConvertKilogram.Tip" /></Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.kilogram.16" />
+                    <bt:Image size="32" resid="Icon.kilogram.32" />
+                    <bt:Image size="80" resid="Icon.kilogram.80" />
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>ConvertKilogram</FunctionName></Action>
+                </Control>
+                <Control xsi:type="Button" id="NumWords.ConvertTon">
+                  <Label resid="ConvertTon.Label" />
+                  <Supertip><Title resid="ConvertTon.Label" /><Description resid="ConvertTon.Tip" /></Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.ton.16" />
+                    <bt:Image size="32" resid="Icon.ton.32" />
+                    <bt:Image size="80" resid="Icon.ton.80" />
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>ConvertTon</FunctionName></Action>
+                </Control>
               </Group>
               <Group id="NumWords.Group.Other">
                 <Label resid="Group.Other" />
@@ -329,12 +359,18 @@
         <bt:Image id="Icon.fractionOver.16" DefaultValue="https://localhost:3000/assets/fractionOver-16.png" />
         <bt:Image id="Icon.fractionOver.32" DefaultValue="https://localhost:3000/assets/fractionOver-32.png" />
         <bt:Image id="Icon.fractionOver.80" DefaultValue="https://localhost:3000/assets/fractionOver-80.png" />
+        <bt:Image id="Icon.hectare.16" DefaultValue="https://localhost:3000/assets/hectare-16.png" />
+        <bt:Image id="Icon.hectare.32" DefaultValue="https://localhost:3000/assets/hectare-32.png" />
+        <bt:Image id="Icon.hectare.80" DefaultValue="https://localhost:3000/assets/hectare-80.png" />
         <bt:Image id="Icon.id.16" DefaultValue="https://localhost:3000/assets/id-16.png" />
         <bt:Image id="Icon.id.32" DefaultValue="https://localhost:3000/assets/id-32.png" />
         <bt:Image id="Icon.id.80" DefaultValue="https://localhost:3000/assets/id-80.png" />
         <bt:Image id="Icon.idDigits.16" DefaultValue="https://localhost:3000/assets/idDigits-16.png" />
         <bt:Image id="Icon.idDigits.32" DefaultValue="https://localhost:3000/assets/idDigits-32.png" />
         <bt:Image id="Icon.idDigits.80" DefaultValue="https://localhost:3000/assets/idDigits-80.png" />
+        <bt:Image id="Icon.kilogram.16" DefaultValue="https://localhost:3000/assets/kilogram-16.png" />
+        <bt:Image id="Icon.kilogram.32" DefaultValue="https://localhost:3000/assets/kilogram-32.png" />
+        <bt:Image id="Icon.kilogram.80" DefaultValue="https://localhost:3000/assets/kilogram-80.png" />
         <bt:Image id="Icon.lang-bg.16" DefaultValue="https://localhost:3000/assets/lang-bg-16.png" />
         <bt:Image id="Icon.lang-bg.32" DefaultValue="https://localhost:3000/assets/lang-bg-32.png" />
         <bt:Image id="Icon.lang-bg.80" DefaultValue="https://localhost:3000/assets/lang-bg-80.png" />
@@ -362,6 +398,9 @@
         <bt:Image id="Icon.time.16" DefaultValue="https://localhost:3000/assets/time-16.png" />
         <bt:Image id="Icon.time.32" DefaultValue="https://localhost:3000/assets/time-32.png" />
         <bt:Image id="Icon.time.80" DefaultValue="https://localhost:3000/assets/time-80.png" />
+        <bt:Image id="Icon.ton.16" DefaultValue="https://localhost:3000/assets/ton-16.png" />
+        <bt:Image id="Icon.ton.32" DefaultValue="https://localhost:3000/assets/ton-32.png" />
+        <bt:Image id="Icon.ton.80" DefaultValue="https://localhost:3000/assets/ton-80.png" />
         <bt:Image id="Icon.usd.16" DefaultValue="https://localhost:3000/assets/usd-16.png" />
         <bt:Image id="Icon.usd.32" DefaultValue="https://localhost:3000/assets/usd-32.png" />
         <bt:Image id="Icon.usd.80" DefaultValue="https://localhost:3000/assets/usd-80.png" />
@@ -391,6 +430,9 @@
         <bt:String id="ConvertSqm.Label" DefaultValue="Кв.м."><bt:Override Locale="en-US" Value="Sq. m" /></bt:String>
         <bt:String id="ConvertCubic.Label" DefaultValue="Куб.м."><bt:Override Locale="en-US" Value="Cu. m" /></bt:String>
         <bt:String id="ConvertDecare.Label" DefaultValue="Декари"><bt:Override Locale="en-US" Value="Decares" /></bt:String>
+        <bt:String id="ConvertHectare.Label" DefaultValue="Хектари"><bt:Override Locale="en-US" Value="Hectares" /></bt:String>
+        <bt:String id="ConvertKilogram.Label" DefaultValue="Килограми"><bt:Override Locale="en-US" Value="Kilograms" /></bt:String>
+        <bt:String id="ConvertTon.Label" DefaultValue="Тонове"><bt:Override Locale="en-US" Value="Tonnes" /></bt:String>
         <bt:String id="Group.Measures" DefaultValue="Мерки"><bt:Override Locale="en-US" Value="Measures" /></bt:String>
         <bt:String id="ConvertDate.Label" DefaultValue="Дата"><bt:Override Locale="en-US" Value="Date" /></bt:String>
         <bt:String id="ConvertTime.Label" DefaultValue="Час"><bt:Override Locale="en-US" Value="Time" /></bt:String>
@@ -417,6 +459,9 @@
         <bt:String id="ConvertSqm.Tip" DefaultValue="Изписва маркираното число с думи като „Кв.м.“ и го добавя в скоби след него. (Ctrl+Alt+Shift+K)"><bt:Override Locale="en-US" Value="Writes the selected number in words as &quot;Sq. m&quot; and adds it in brackets after it. (Ctrl+Alt+Shift+K)" /></bt:String>
         <bt:String id="ConvertCubic.Tip" DefaultValue="Изписва маркираното число с думи като „Куб.м.“ и го добавя в скоби след него."><bt:Override Locale="en-US" Value="Writes the selected number in words as &quot;Cu. m&quot; and adds it in brackets after it." /></bt:String>
         <bt:String id="ConvertDecare.Tip" DefaultValue="Изписва маркираното число с думи като „Декари“ и го добавя в скоби след него."><bt:Override Locale="en-US" Value="Writes the selected number in words as &quot;Decares&quot; and adds it in brackets after it." /></bt:String>
+        <bt:String id="ConvertHectare.Tip" DefaultValue="Изписва маркираното число с думи като „Хектари“ и го добавя в скоби след него."><bt:Override Locale="en-US" Value="Writes the selected number in words as &quot;Hectares&quot; and adds it in brackets after it." /></bt:String>
+        <bt:String id="ConvertKilogram.Tip" DefaultValue="Изписва маркираното число с думи като „Килограми“ и го добавя в скоби след него."><bt:Override Locale="en-US" Value="Writes the selected number in words as &quot;Kilograms&quot; and adds it in brackets after it." /></bt:String>
+        <bt:String id="ConvertTon.Tip" DefaultValue="Изписва маркираното число с думи като „Тонове“ и го добавя в скоби след него."><bt:Override Locale="en-US" Value="Writes the selected number in words as &quot;Tonnes&quot; and adds it in brackets after it." /></bt:String>
         <bt:String id="ConvertDate.Tip" DefaultValue="Изписва маркираното число с думи като „Дата“ и го добавя в скоби след него. (Ctrl+Alt+Shift+D)"><bt:Override Locale="en-US" Value="Writes the selected number in words as &quot;Date&quot; and adds it in brackets after it. (Ctrl+Alt+Shift+D)" /></bt:String>
         <bt:String id="ConvertTime.Tip" DefaultValue="Изписва маркираното число с думи като „Час“ и го добавя в скоби след него. (Ctrl+Alt+Shift+T)"><bt:Override Locale="en-US" Value="Writes the selected number in words as &quot;Time&quot; and adds it in brackets after it. (Ctrl+Alt+Shift+T)" /></bt:String>
         <bt:String id="ConvertId.Tip" DefaultValue="Изписва маркираното число с думи като „Идентификатор“ и го добавя в скоби след него. (Ctrl+Alt+Shift+I)"><bt:Override Locale="en-US" Value="Writes the selected number in words as &quot;ID&quot; and adds it in brackets after it. (Ctrl+Alt+Shift+I)" /></bt:String>

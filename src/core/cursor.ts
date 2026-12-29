@@ -121,6 +121,9 @@ export function kindFromUnit(after: string): Kind | null {
   if (/^(кв\.?\s*м|квадратн|m2|m²|sq)/.test(t)) return 'sqm';
   if (/^(куб\.?\s*м|кубичн|кубическ|m3|m³)/.test(t)) return 'cubic';
   if (/^(дка|декар)/.test(t)) return 'decare';
+  if (/^((ха|ha)\.?(?![a-zа-я])|хектар|hectare)/.test(t)) return 'hectare';
+  if (/^((кг|kg)\.?(?![a-zа-я])|килограм|kilogram)/.test(t)) return 'kilogram';
+  if (/^([тt]\.?(\s|$|,)|(тон(а|ове)?|tonnes?|tons?)(?![a-zа-я]))/.test(t + ' ')) return 'ton';
   if (/^(м\.?|метра|метър|линейни метра)(\s|$|,)/.test(t + ' ')) return 'meter';
   return null;
 }

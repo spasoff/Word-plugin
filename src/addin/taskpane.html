@@ -87,6 +87,33 @@
         <p id="percent-hint" class="hint left"></p>
       </section>
       <section class="setting">
+        <h2 id="units-label">Мерни единици</h2>
+        <label class="switch-row">
+          <span id="unit-abbr-text">Съкращение след числото</span>
+          <input type="checkbox" id="unit-abbr" role="switch" />
+        </label>
+        <label class="switch-row">
+          <span id="unit-word-text">Пълна дума след скобите</span>
+          <input type="checkbox" id="unit-word" role="switch" />
+        </label>
+        <p id="units-hint" class="hint left"></p>
+      </section>
+      <section class="setting">
+        <h2 id="date-label">Дата</h2>
+        <label class="switch-row">
+          <span id="date-abbr-text">„г.“ след датата</span>
+          <input type="checkbox" id="date-abbr" role="switch" />
+        </label>
+        <label class="switch-row">
+          <span id="date-word-text">„година“ след скобите</span>
+          <input type="checkbox" id="date-word" role="switch" />
+        </label>
+      </section>
+      <section class="setting">
+        <h2 id="bracket-label">Текст в скобите</h2>
+        <select id="bracket-style"></select>
+      </section>
+      <section class="setting">
         <h2 id="shortcuts-label">Клавишни комбинации</h2>
         <p id="shortcuts-hint" class="hint left"></p>
         <div id="shortcuts" class="shortcuts"></div>
@@ -95,6 +122,10 @@
           <button id="shortcuts-reset" class="secondary small">По подразбиране</button>
         </div>
         <p id="shortcuts-status" class="status" role="status"></p>
+      </section>
+      <section class="setting">
+        <button id="reset-all" class="secondary small">Възстанови по подразбиране</button>
+        <p id="reset-status" class="status" role="status"></p>
       </section>
       <p id="version" class="version"></p>
     </div>

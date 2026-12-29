@@ -6,7 +6,7 @@ export type Kind =
   | 'ordinal'     // Поредно: 13 -> тринадесети, III -> трети, 42А -> четиридесет и втори-„А“
   | 'percent'     // %
   | 'eur' | 'bgn' | 'usd'
-  | 'meter' | 'sqm' | 'cubic' | 'decare'
+  | 'meter' | 'sqm' | 'cubic' | 'decare' | 'hectare' | 'kilogram' | 'ton'
   | 'date'        // 12.03.2025
   | 'time'        // 14:30
   | 'fraction'    // 3/4 -> три четвърти
@@ -15,7 +15,7 @@ export type Kind =
   | 'idDigits';   // 68134.4082.125, digit by digit
 
 export const KINDS: Kind[] = [
-  'number', 'ordinal', 'percent', 'eur', 'bgn', 'usd', 'meter', 'sqm', 'cubic', 'decare',
+  'number', 'ordinal', 'percent', 'eur', 'bgn', 'usd', 'meter', 'sqm', 'cubic', 'decare', 'hectare', 'kilogram', 'ton',
   'date', 'time', 'fraction', 'fractionOver', 'id', 'idDigits',
 ];
 

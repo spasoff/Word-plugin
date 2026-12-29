@@ -1,8 +1,8 @@
 /* global Word */
 import {
-  bracketed, convert, currencyAffixes, currencyName, findNumberAt, insertionOffset, isCurrency, percentAffixes,
-  percentParts, suggestKind,
-  type CurrencyPosition, type CurrencyPrefix, type Kind, type Lang, type SignPosition,
+  bracketed, convert, currencyAffixes, currencyName, findNumberAt, insertionOffset, isCurrency, isMeasure,
+  percentAffixes, suggestKind, unitAffixes, unitParts,
+  type CurrencyPosition, type CurrencyPrefix, type Kind, type Lang, type SignPosition, type UnitKind,
 } from '../core';
 
 /** Settings → Currency. */
@@ -23,12 +23,35 @@ export interface PercentOptions {
   word: boolean;
 }
 
-export interface ConvertOptions { currency?: CurrencyOptions; percent?: PercentOptions }
+/** Settings → Measure units, and Settings → Date: the short form after the number, the word after the brackets. */
+export interface UnitOptions { abbr: boolean; word: boolean }
 
-/** The words that go inside the brackets. */
-function wordsFor(text: string, kind: Kind, lang: Lang, options: ConvertOptions): string {
-  if (kind === 'percent' && options.percent?.word) return percentParts(text, lang).number;
-  return convert(text, kind, lang);
+export interface ConvertOptions {
+  currency?: CurrencyOptions;
+  percent?: PercentOptions;
+  units?: UnitOptions;
+  date?: UnitOptions;
+  /** Write the words in the brackets in italic. */
+  italic?: boolean;
+}
+
+function isUnit(kind: Kind): kind is UnitKind {
+  return kind === 'date' || isMeasure(kind);
+}
+
+/** The words for the brackets and the word that follows them ('' when it stays inside or is switched off). */
+function parts(text: string, kind: Kind, lang: Lang, options: ConvertOptions): { words: string; outside: string } {
+  const full = convert(text, kind, lang);
+  if (kind === 'percent' && options.percent?.word) {
+    const p = unitParts(text, kind, lang);
+    return { words: p.number, outside: p.unit };
+  }
+  if (isMeasure(kind) && options.units?.word) {
+    const p = unitParts(text, kind, lang);
+    return { words: p.number, outside: p.unit };
+  }
+  if (kind === 'date' && options.date?.word) return { words: full, outside: unitParts(text, kind, lang).unit };
+  return { words: full, outside: '' };
 }
 
 export interface Target {
@@ -125,8 +148,10 @@ export async function readTarget(): Promise<Target> {
   });
 }
 
-/** The paragraph text before and after a range, to see a currency already written next to the number. */
-async function textAround(ctx: Word.RequestContext, range: Word.Range): Promise<{ before: string; after: string }> {
+/** The paragraph text before and after a range, to see a sign, a unit or a word already written next to the number. */
+async function textAround(
+  ctx: Word.RequestContext, range: Word.Range,
+): Promise<{ before: string; after: string; afterRange: Word.Range | null }> {
   try {
     const first = range.paragraphs.getFirst();
     const last = range.paragraphs.getLast();
@@ -135,16 +160,16 @@ async function textAround(ctx: Word.RequestContext, range: Word.Range): Promise<
     before.load('text');
     after.load('text');
     await ctx.sync();
-    return { before: before.text, after: after.text };
+    return { before: before.text, after: after.text, afterRange: after };
   } catch {
-    return { before: '', after: '' };
+    return { before: '', after: '', afterRange: null };
   }
 }
 
 /** What the pane shows before applying: "(words)", plus the word that goes after the brackets. */
 export function preview(text: string, kind: Kind, lang: Lang, options: ConvertOptions = {}): string {
-  const words = `(${wordsFor(text, kind, lang, options)})`;
-  return kind === 'percent' && options.percent?.word ? `${words} ${percentParts(text, lang).unit}` : words;
+  const { words, outside } = parts(text, kind, lang, options);
+  return outside ? `(${words}) ${outside}` : `(${words})`;
 }
 
 export function suggestion(target: Target, lastKind: Kind | undefined, lang: Lang): Kind {
@@ -154,7 +179,8 @@ export function suggestion(target: Target, lastKind: Kind | undefined, lang: Lan
 /**
  * Converts the selected number, or the number under the cursor, and inserts " (words)" right
  * after it, notarial style: "39 024,83 евро" -> "39 024,83 (тридесет и девет хиляди … евроцента) евро".
- * For a currency or a percentage, `options` may add a sign or code before or after the number and a word after the brackets.
+ * Depending on `options`, a sign, code or short form is added next to the number and a word after
+ * the brackets: "15% (петнадесет) процента", "5 дка (пет) декара", "10.12.2026 г. (…) година".
  * Leaves the cursor after what was inserted. `kind` may be a function of the target, for "Apply".
  */
 export async function convertTarget(
@@ -170,7 +196,7 @@ export async function convertTarget(
     if (target.ambiguous) throw new Error(AMBIGUOUS_MESSAGE[lang](target.text));
     const { text, range } = target;
     const chosen = typeof kind === 'function' ? kind(target) : kind;
-    const words = wordsFor(text, chosen, lang, options);
+    let { words, outside } = parts(text, chosen, lang, options);
     const { currency, percent } = options;
 
     // Find the part that ends right after the number (before a unit such as "евро").
@@ -191,34 +217,66 @@ export async function convertTarget(
     }
 
     let affixes = { prefix: '', marker: '', suffix: '' };
-    if (chosen === 'percent' && percent && (percent.sign || percent.word)) {
+    // Where the brackets go: after the number, or after a unit already written behind it.
+    let bracketsAfter = anchor;
+    const unitOptions = chosen === 'date' ? options.date : options.units;
+    const wanted = chosen === 'percent' ? !!percent && (percent.sign || percent.word)
+      : isCurrency(chosen) ? !!currency && (currency.prefix !== 'none' || currency.name)
+        : isUnit(chosen) && !!unitOptions && (unitOptions.abbr || unitOptions.word);
+    if (wanted) {
       const around = await textAround(ctx, anchor);
-      affixes = percentAffixes({
-        sign: percent.sign,
-        position: percent.position,
-        word: percent.word ? percentParts(text, lang).unit : '',
-        number: numberText,
-        before: around.before + (narrowed ? '' : text.slice(0, lead)),
-        after: (narrowed ? '' : text.slice(offset)) + around.after,
-      });
-    } else if (isCurrency(chosen) && currency && (currency.prefix !== 'none' || currency.name)) {
-      const around = await textAround(ctx, anchor);
-      affixes = currencyAffixes({
-        kind: chosen,
-        prefix: currency.prefix,
-        position: currency.position,
-        name: currency.name ? currencyName(text, chosen, lang) : '',
-        number: numberText,
-        // When the number could not be narrowed down, the anchor is the whole selection.
-        before: around.before + (narrowed ? '' : text.slice(0, lead)),
-        after: (narrowed ? '' : text.slice(offset)) + around.after,
-      });
+      // When the number could not be narrowed down, the anchor is the whole selection.
+      const before = around.before + (narrowed ? '' : text.slice(0, lead));
+      const after = (narrowed ? '' : text.slice(offset)) + around.after;
+      if (chosen === 'percent' && percent) {
+        affixes = percentAffixes({
+          sign: percent.sign, position: percent.position, word: outside, number: numberText, before, after,
+        });
+      } else if (isCurrency(chosen) && currency) {
+        affixes = currencyAffixes({
+          kind: chosen,
+          prefix: currency.prefix,
+          position: currency.position,
+          name: currency.name ? currencyName(text, chosen, lang) : '',
+          number: numberText,
+          before,
+          after,
+        });
+      } else if (isUnit(chosen) && unitOptions) {
+        const unit = unitAffixes({
+          kind: chosen, abbr: unitOptions.abbr ? unitParts(text, chosen, lang).abbr : '', word: outside, after,
+        });
+        affixes = { prefix: '', marker: unit.marker, suffix: unit.suffix };
+        if (unit.skip) {
+          // "125 кв.м." -> "125 кв.м. (…) квадратни метра": the brackets go after the unit that is there.
+          const written = narrowed && around.afterRange && unit.skip.trim().length <= MAX_SEARCH
+            ? around.afterRange.search(unit.skip.trim(), { matchCase: true, matchWildcards: false })
+            : null;
+          written?.load('items');
+          await ctx.sync();
+          if (written?.items.length) {
+            bracketsAfter = written.items[0];
+          } else {
+            // Could not get behind it: keep the old layout, "125 (… квадратни метра) кв.м.".
+            words = convert(text, chosen, lang);
+            affixes.suffix = '';
+          }
+        }
+      }
     }
 
     if (affixes.prefix) anchor.insertText(affixes.prefix, Word.InsertLocation.before);
-    let inserted = anchor.insertText(affixes.marker + bracketed(words), Word.InsertLocation.after);
-    if (affixes.suffix) inserted = inserted.insertText(affixes.suffix, Word.InsertLocation.after);
-    inserted.select(Word.SelectionMode.end);
+    let last: Word.Range;
+    if (options.italic) {
+      // Only the words are italic; the brackets and what follows keep the document's own look.
+      const open = bracketsAfter.insertText(`${affixes.marker} (`, Word.InsertLocation.after);
+      last = open.insertText(')', Word.InsertLocation.after);
+      open.insertText(words, Word.InsertLocation.after).font.italic = true;
+    } else {
+      last = bracketsAfter.insertText(affixes.marker + bracketed(words), Word.InsertLocation.after);
+    }
+    if (affixes.suffix) last = last.insertText(affixes.suffix, Word.InsertLocation.after);
+    last.select(Word.SelectionMode.end);
     await ctx.sync();
     return chosen;
   });

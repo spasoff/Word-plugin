@@ -1,11 +1,17 @@
-"""Draws the ribbon icons (16/32/80 px) into public/assets. Run: python3 scripts/make-icons.py"""
+"""Draws the ribbon icons (16/32/80 px) into public/assets.
+
+Run: python3 scripts/make-icons.py            # all icons
+     python3 scripts/make-icons.py hectare ton  # only these
+"""
+import sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 OUT = Path(__file__).resolve().parent.parent / "public" / "assets"
 # Same colours as the task pane tiles (src/addin/taskpane.css).
 NAVY, GOLD, TEAL, PLUM, WHITE = (31, 58, 95), (184, 145, 58), (31, 111, 107), (91, 58, 99), (255, 255, 255)
-BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+FONTS = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "C:/Windows/Fonts/DejaVuSans-Bold.ttf", "C:/Windows/Fonts/arialbd.ttf"]
+BOLD = next(f for f in FONTS if Path(f).exists())
 
 # name: (glyph, background)
 ICONS = {
@@ -14,6 +20,7 @@ ICONS = {
     "fraction": ("½", NAVY), "fractionOver": ("a/b", NAVY),
     "eur": ("€", GOLD), "bgn": ("лв", GOLD), "usd": ("$", GOLD),
     "meter": ("м", TEAL), "sqm": ("м²", TEAL), "cubic": ("м³", TEAL), "decare": ("дка", TEAL),
+    "hectare": ("ха", TEAL), "kilogram": ("кг", TEAL), "ton": ("т", TEAL),
     "date": ("31", PLUM), "time": ("ч", PLUM), "id": ("#", PLUM), "idDigits": ("1·2", PLUM),
 }
 
@@ -36,7 +43,10 @@ def draw(glyph, bg, size):
     return img.resize((size, size), Image.LANCZOS)
 
 OUT.mkdir(parents=True, exist_ok=True)
+only = sys.argv[1:]
 for name, (glyph, bg) in ICONS.items():
+    if only and name not in only:
+        continue
     for size in (16, 32, 64, 80, 128):
         draw(glyph, bg, size).save(OUT / f"{name}-{size}.png")
-print(f"{len(ICONS)} icons written to {OUT}")
+print(f"{len(only) or len(ICONS)} icons written to {OUT}")
