@@ -1,22 +1,34 @@
-import { convertBg } from './bg/convert';
-import { convertEn } from './en/convert';
+import { convertBg, currencyNameBg } from './bg/convert';
+import type { CurrencyKind } from './currency';
+import { convertEn, currencyNameEn } from './en/convert';
 import type { Kind, Lang } from './types';
 
 export { ConversionError, parseNumber } from './parse';
 export type { Kind, Lang } from './types';
 export { KINDS, bracketed } from './types';
 export { findNumberAt, kindFromUnit, type NumberSpan } from './cursor';
+export { CURRENCIES, CURRENCY_PREFIXES, currencyAffixes, isCurrency, type CurrencyKind, type CurrencyPrefix } from './currency';
 import { kindFromUnit } from './cursor';
 
-/** Adding a language = adding one converter here. */
-const CONVERTERS: Record<Lang, (text: string, kind: Kind) => string> = {
-  bg: convertBg,
-  en: convertEn,
+interface Language {
+  convert: (text: string, kind: Kind) => string;
+  currencyName: (text: string, kind: CurrencyKind) => string;
+}
+
+/** Adding a language = adding one entry here. */
+const LANGUAGES: Record<Lang, Language> = {
+  bg: { convert: convertBg, currencyName: currencyNameBg },
+  en: { convert: convertEn, currencyName: currencyNameEn },
 };
 
 /** Converts the selected text to words. Throws ConversionError with a user-facing message. */
 export function convert(text: string, kind: Kind, lang: Lang = 'bg'): string {
-  return CONVERTERS[lang](text, kind);
+  return LANGUAGES[lang].convert(text, kind);
+}
+
+/** The currency name written after the brackets, agreeing with the amount: "лев" / "лева". */
+export function currencyName(text: string, kind: CurrencyKind, lang: Lang = 'bg'): string {
+  return LANGUAGES[lang].currencyName(text, kind);
 }
 
 /**

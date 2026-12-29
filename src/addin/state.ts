@@ -1,4 +1,4 @@
-import type { Kind, Lang } from '../core';
+import type { CurrencyPrefix, Kind, Lang } from '../core';
 
 /**
  * Settings shared by the ribbon, the shortcuts and the task pane.
@@ -9,13 +9,18 @@ const KEY = 'numwords.v1';
 /** 'last' = suggest the format used last time for a bare number. */
 export type DefaultKind = 'last' | Kind;
 
-interface State { lastKind?: Kind; lang: Lang; defaultKind: DefaultKind; offerChoice: boolean }
+interface State {
+  lastKind?: Kind; lang: Lang; defaultKind: DefaultKind; offerChoice: boolean;
+  currencyPrefix: CurrencyPrefix; currencyName: boolean;
+}
+
+const DEFAULTS: State = { lang: 'bg', defaultKind: 'last', offerChoice: true, currencyPrefix: 'none', currencyName: true };
 
 function read(): State {
   try {
-    return { lang: 'bg', defaultKind: 'last', offerChoice: true, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
   } catch {
-    return { lang: 'bg', defaultKind: 'last', offerChoice: true };
+    return { ...DEFAULTS };
   }
 }
 
@@ -34,6 +39,12 @@ export const state = {
   /** Offer "whole / only this" buttons when the number under the cursor is unclear. */
   get offerChoice(): boolean { return read().offerChoice; },
   set offerChoice(on: boolean) { write({ offerChoice: on }); },
+  /** Written before the number for a currency format: nothing, "€" or "EUR". */
+  get currencyPrefix(): CurrencyPrefix { return read().currencyPrefix; },
+  set currencyPrefix(prefix: CurrencyPrefix) { write({ currencyPrefix: prefix }); },
+  /** Write the currency name after the brackets: "… (…) евро". */
+  get currencyName(): boolean { return read().currencyName; },
+  set currencyName(on: boolean) { write({ currencyName: on }); },
   get defaultKind(): DefaultKind { return read().defaultKind; },
   set defaultKind(kind: DefaultKind) { write({ defaultKind: kind }); },
   /** The format to fall back on for a bare number. */

@@ -94,6 +94,13 @@ function idToWords(text: string, digitByDigit: boolean): string {
     .join(' ');
 }
 
+/** The currency name as it stands after the brackets: "1 (one euro) euro", "2.02 (…) euros". */
+export function currencyNameEn(text: string, kind: 'eur' | 'bgn' | 'usd'): string {
+  const p = parseNumber(text);
+  const { main } = CURRENCIES[kind];
+  return p.int === '1' && !/[1-9]/.test(p.frac) ? main.one : main.many;
+}
+
 export function convertEn(text: string, kind: Kind): string {
   switch (kind) {
     case 'number':

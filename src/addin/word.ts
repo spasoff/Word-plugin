@@ -1,5 +1,15 @@
 /* global Word */
-import { bracketed, convert, findNumberAt, insertionOffset, suggestKind, type Kind, type Lang } from '../core';
+import {
+  bracketed, convert, currencyAffixes, currencyName, findNumberAt, insertionOffset, isCurrency, suggestKind,
+  type CurrencyPrefix, type Kind, type Lang,
+} from '../core';
+
+/** Settings → Currency. */
+export interface CurrencyOptions {
+  prefix: CurrencyPrefix;
+  /** Write the currency name after the brackets. */
+  name: boolean;
+}
 
 export interface Target {
   /** The text to convert: the selection, or the number under the cursor. */
@@ -95,6 +105,22 @@ export async function readTarget(): Promise<Target> {
   });
 }
 
+/** The paragraph text before and after a range, to see a currency already written next to the number. */
+async function textAround(ctx: Word.RequestContext, range: Word.Range): Promise<{ before: string; after: string }> {
+  try {
+    const first = range.paragraphs.getFirst();
+    const last = range.paragraphs.getLast();
+    const before = first.getRange(Word.RangeLocation.start).expandTo(range.getRange(Word.RangeLocation.start));
+    const after = range.getRange(Word.RangeLocation.end).expandTo(last.getRange(Word.RangeLocation.end));
+    before.load('text');
+    after.load('text');
+    await ctx.sync();
+    return { before: before.text, after: after.text };
+  } catch {
+    return { before: '', after: '' };
+  }
+}
+
 export function preview(text: string, kind: Kind, lang: Lang): string {
   return convert(text, kind, lang);
 }
@@ -106,9 +132,12 @@ export function suggestion(target: Target, lastKind: Kind | undefined, lang: Lan
 /**
  * Converts the selected number, or the number under the cursor, and inserts " (words)" right
  * after it, notarial style: "39 024,83 евро" -> "39 024,83 (тридесет и девет хиляди … евроцента) евро".
- * Leaves the cursor after the closing bracket. `kind` may be a function of the target, for "Apply".
+ * For a currency, `currency` may add a sign or code before the number and the name after the brackets.
+ * Leaves the cursor after what was inserted. `kind` may be a function of the target, for "Apply".
  */
-export async function convertTarget(kind: Kind | ((t: Target) => Kind), lang: Lang): Promise<Kind> {
+export async function convertTarget(
+  kind: Kind | ((t: Target) => Kind), lang: Lang, currency: CurrencyOptions = { prefix: 'none', name: false },
+): Promise<Kind> {
   return Word.run(async (ctx) => {
     const target = await locate(ctx);
     if (!target) {
@@ -126,15 +155,35 @@ export async function convertTarget(kind: Kind | ((t: Target) => Kind), lang: La
     const lead = text.length - text.trimStart().length;
     const numberText = text.slice(lead, offset);
     let anchor: Word.Range = range;
-    if (offset < text.length || lead > 0) {
+    let narrowed = offset === text.length && lead === 0;
+    if (!narrowed) {
       if (numberText.length > MAX_SEARCH) throw new Error('Selection is too long.');
       const found = range.search(numberText, { matchCase: true, matchWildcards: false });
       found.load('items');
       await ctx.sync();
-      if (found.items.length) anchor = found.items[0];
+      if (found.items.length) {
+        anchor = found.items[0];
+        narrowed = true;
+      }
     }
 
-    const inserted = anchor.insertText(bracketed(words), Word.InsertLocation.after);
+    let affixes = { prefix: '', suffix: '' };
+    if (isCurrency(chosen) && (currency.prefix !== 'none' || currency.name)) {
+      const around = await textAround(ctx, anchor);
+      affixes = currencyAffixes({
+        kind: chosen,
+        prefix: currency.prefix,
+        name: currency.name ? currencyName(text, chosen, lang) : '',
+        number: numberText,
+        // When the number could not be narrowed down, the anchor is the whole selection.
+        before: around.before + (narrowed ? '' : text.slice(0, lead)),
+        after: (narrowed ? '' : text.slice(offset)) + around.after,
+      });
+    }
+
+    if (affixes.prefix) anchor.insertText(affixes.prefix, Word.InsertLocation.before);
+    let inserted = anchor.insertText(bracketed(words), Word.InsertLocation.after);
+    if (affixes.suffix) inserted = inserted.insertText(affixes.suffix, Word.InsertLocation.after);
     inserted.select(Word.SelectionMode.end);
     await ctx.sync();
     return chosen;

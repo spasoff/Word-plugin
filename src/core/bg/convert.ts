@@ -102,6 +102,13 @@ function idToWords(text: string, digitByDigit: boolean): string {
     .join(' ');
 }
 
+/** The currency name as it stands after the brackets: "1 (един лев) лев", "2,02 (…) лева". */
+export function currencyNameBg(text: string, kind: 'eur' | 'bgn' | 'usd'): string {
+  const p = parseNumber(text);
+  const { main } = CURRENCIES[kind];
+  return p.int === '1' && !/[1-9]/.test(p.frac) ? main.one : main.many;
+}
+
 export function convertBg(text: string, kind: Kind): string {
   switch (kind) {
     case 'number':

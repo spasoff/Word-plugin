@@ -1,6 +1,6 @@
 /* global Office */
 import './taskpane.css';
-import { ConversionError, type Kind, type Lang } from '../core';
+import { CURRENCIES, CURRENCY_PREFIXES, ConversionError, type CurrencyPrefix, type Kind, type Lang } from '../core';
 import { APPLY_ACTION, FORMATS, LANG_ACTIONS, RIBBON, TOGGLE_LANG_ACTION, defaultShortcuts, formatOf } from './formats';
 import { comboFromEvent, conflicts, currentShortcuts, saveShortcuts, shortcutsSupported } from './shortcuts';
 import { state, type DefaultKind } from './state';
@@ -56,6 +56,11 @@ const UI = {
     choiceLabel: 'Неясно число',
     choiceText: 'Предлагай избор („Цялото“ / „Само“)',
     choiceHint: 'Вкл.: при число като „13 125“ панелът предлага бутони за маркиране. Изкл.: чака да маркирате сами.',
+    currency: 'Валута',
+    currencyPrefix: 'Преди числото',
+    currencyPrefixes: { none: 'Нищо', sign: (s: string) => `Знак (${s})`, code: (c: string) => `Код (${c})` },
+    currencyName: 'Име на валутата след скобите',
+    currencyHint: 'Важи за всички валути и езици. Ако знакът, кодът или името вече са написани до числото, не се добавят втори път.',
   },
   en: {
     title: 'Numbers to words',
@@ -82,6 +87,11 @@ const UI = {
     choiceLabel: 'Unclear number',
     choiceText: 'Offer a choice ("All" / "Only")',
     choiceHint: 'On: for a number like "13 125" the panel offers buttons to select it. Off: waits for you to select.',
+    currency: 'Currency',
+    currencyPrefix: 'Before the number',
+    currencyPrefixes: { none: 'Nothing', sign: (s: string) => `Sign (${s})`, code: (c: string) => `Code (${c})` },
+    currencyName: 'Currency name after the brackets',
+    currencyHint: 'Applies to all currencies and languages. A sign, code or name already written next to the number is not added again.',
   },
 };
 
@@ -110,7 +120,7 @@ function setStatus(id: string, text: string, isError = false): void {
 /** Runs a conversion from the ribbon, a shortcut or the pane, and remembers the format. */
 async function run(kind: Kind | ((t: Target) => Kind)): Promise<void> {
   try {
-    state.lastKind = await convertTarget(kind, state.lang);
+    state.lastKind = await convertTarget(kind, state.lang, { prefix: state.currencyPrefix, name: state.currencyName });
     setStatus('status', t().done);
   } catch (err) {
     setStatus('status', message(err), true);
@@ -260,6 +270,19 @@ function renderSettings(): void {
   $('choice-hint').textContent = s.choiceHint;
   ($('offer-choice') as HTMLInputElement).checked = state.offerChoice;
   $('default-hint').textContent = s.defaultHint;
+  $('currency-label').textContent = s.currency;
+  $('currency-prefix-label').textContent = s.currencyPrefix;
+  $('currency-name-text').textContent = s.currencyName;
+  $('currency-hint').textContent = s.currencyHint;
+  ($('currency-name') as HTMLInputElement).checked = state.currencyName;
+  const signs = Object.values(CURRENCIES).flatMap((c) => c.sign ?? []).join(', ');
+  const codes = Object.values(CURRENCIES).map((c) => c.code).join(', ');
+  const prefixText: Record<CurrencyPrefix, string> = {
+    none: s.currencyPrefixes.none, sign: s.currencyPrefixes.sign(signs), code: s.currencyPrefixes.code(codes),
+  };
+  ($('currency-prefix') as HTMLSelectElement).replaceChildren(
+    ...CURRENCY_PREFIXES.map((p) => new Option(prefixText[p], p, false, p === state.currencyPrefix)),
+  );
   $('shortcuts-label').textContent = s.shortcuts;
   $('shortcuts-save').textContent = s.save;
   $('shortcuts-reset').textContent = s.reset;
@@ -385,6 +408,12 @@ async function initPane(): Promise<void> {
   });
   ($('offer-choice') as HTMLInputElement).addEventListener('change', (e) => {
     state.offerChoice = (e.target as HTMLInputElement).checked;
+  });
+  ($('currency-prefix') as HTMLSelectElement).addEventListener('change', (e) => {
+    state.currencyPrefix = (e.target as HTMLSelectElement).value as CurrencyPrefix;
+  });
+  ($('currency-name') as HTMLInputElement).addEventListener('change', (e) => {
+    state.currencyName = (e.target as HTMLInputElement).checked;
   });
   $('choose-all').addEventListener('click', () => { void selectChoice('all').then(refresh); });
   $('choose-narrow').addEventListener('click', () => { void selectChoice('narrow').then(refresh); });
