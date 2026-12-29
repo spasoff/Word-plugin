@@ -70,7 +70,8 @@ describe('text for the document', () => {
     expect(companyClause(company)).toBe(
       '„СОФАРМА“ АД, ЕИК 831902088, със седалище и адрес на управление: гр. София, п.к. 1220, р-н Надежда, ул. ИЛИЕНСКО ШОСЕ № 16, представлявано от ОГНЯН ИВАНОВ ДОНЕВ',
     );
-    expect(companyClause({ ...company, representatives: ['А', 'Б', 'В'] })).toMatch(/представлявано от А, Б и В$/);
+    // Several representatives: the user chooses who signs, so none is written.
+    expect(companyClause({ ...company, representatives: ['А', 'Б', 'В'] })).toMatch(/ИЛИЕНСКО ШОСЕ № 16$/);
   });
 
   it('compares the address without the postcode', () => {

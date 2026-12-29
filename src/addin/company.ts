@@ -42,11 +42,15 @@ export function addressParts(company: Company): string[] {
   return company.address.split(', ').map((p) => p.replace(/^(гр\.|с\.)\s*/i, '')).filter((p) => p && !/^п\.к\./i.test(p));
 }
 
-/** One sentence with everything, the way a party is introduced in a deed. */
+/**
+ * One sentence with everything, the way a party is introduced in a deed. The representative is
+ * named only when there is exactly one: with several (a bank has seven, acting two together)
+ * the user picks who signs.
+ */
 export function companyClause(company: Company): string {
   const parts = [`${quoted(company.fullName)}, ЕИК ${company.eik}`];
   if (company.address) parts.push(`със седалище и адрес на управление: ${quoted(company.address)}`);
   const reps = company.representatives;
-  if (reps.length) parts.push(`представлявано от ${quoted(reps.length > 1 ? `${reps.slice(0, -1).join(', ')} и ${reps[reps.length - 1]}` : reps[0])}`);
+  if (reps.length === 1) parts.push(`представлявано от ${quoted(reps[0])}`);
   return parts.join(', ');
 }

@@ -22,6 +22,7 @@ const TEXT = {
     insertHint: 'Текстът се вмъква на мястото на курсора.',
     inserted: 'Вмъкнато.',
     noReps: 'Няма вписани управители или представители.',
+    pickReps: '„Вмъкни всичко“ не включва представляващите, защото са няколко. Вмъкнете нужните с бутона до името.',
     deleted: 'Внимание: фирмата е заличена от Търговския регистър.',
     errors: {
       not_configured: 'Проверката в Търговския регистър още не е включена.',
@@ -48,6 +49,7 @@ const TEXT = {
     insertHint: 'The text is inserted at the cursor.',
     inserted: 'Inserted.',
     noReps: 'No managers or representatives are registered.',
+    pickReps: '"Insert all" leaves the representatives out because there are several. Insert the ones you need with the button next to the name.',
     deleted: 'Warning: the company is struck off the Trade Register.',
     errors: {
       not_configured: 'The Trade Register check is not switched on yet.',
@@ -114,7 +116,8 @@ function render(): void {
   for (const person of company.representatives) rows.push(row(t().reps, quoted(person), quoted(person), mentions(paragraph, person)));
   if (company.deleted) rows.unshift(el('p', 'preview error', company.stateNote ? `${t().deleted} (${company.stateNote})` : t().deleted));
   else if (!company.representatives.length) rows.push(el('p', 'hint left', t().noReps));
-  if (company.representation) rows.push(el('p', 'hint left', `${t().representation}: ${company.representation}`));
+  if (company.representation) rows.push(el('p', 'fact-note', `${t().representation}: ${company.representation}`));
+  if (company.representatives.length > 1) rows.push(el('p', 'hint left', t().pickReps));
   const all = el('button', 'primary', t().insertAll);
   all.addEventListener('click', () => {
     void insertAtCursor(companyClause(company)).then(() => note(t().inserted), (err: unknown) => note(String(err), true));
