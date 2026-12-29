@@ -24,6 +24,7 @@ jobs:
       - run: npm run build
         env:
           BASE_URL: https://spasoff.github.io/Word-plugin
+          LOOKUP_URL: ${{ vars.LOOKUP_URL }}
       - name: Push dist/ to the gh-pages branch
         run: |
           cd dist

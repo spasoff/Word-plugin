@@ -297,6 +297,24 @@
                   <Action xsi:type="ExecuteFunction"><FunctionName>ConvertIdDigits</FunctionName></Action>
                 </Control>
               </Group>
+              <Group id="NumWords.Group.Company">
+                <Label resid="Group.Company" />
+                <Icon>
+                  <bt:Image size="16" resid="Icon.company.16" />
+                  <bt:Image size="32" resid="Icon.company.32" />
+                  <bt:Image size="80" resid="Icon.company.80" />
+                </Icon>
+                <Control xsi:type="Button" id="NumWords.CheckCompany">
+                  <Label resid="CheckCompany.Label" />
+                  <Supertip><Title resid="CheckCompany.Label" /><Description resid="CheckCompany.Tip" /></Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.company.16" />
+                    <bt:Image size="32" resid="Icon.company.32" />
+                    <bt:Image size="80" resid="Icon.company.80" />
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>CheckCompany</FunctionName></Action>
+                </Control>
+              </Group>
               <Label resid="Tab.Label" />
             </CustomTab>
           </ExtensionPoint>
@@ -311,6 +329,9 @@
         <bt:Image id="Icon.bgn.16" DefaultValue="https://localhost:3000/assets/bgn-16.png" />
         <bt:Image id="Icon.bgn.32" DefaultValue="https://localhost:3000/assets/bgn-32.png" />
         <bt:Image id="Icon.bgn.80" DefaultValue="https://localhost:3000/assets/bgn-80.png" />
+        <bt:Image id="Icon.company.16" DefaultValue="https://localhost:3000/assets/company-16.png" />
+        <bt:Image id="Icon.company.32" DefaultValue="https://localhost:3000/assets/company-32.png" />
+        <bt:Image id="Icon.company.80" DefaultValue="https://localhost:3000/assets/company-80.png" />
         <bt:Image id="Icon.cubic.16" DefaultValue="https://localhost:3000/assets/cubic-16.png" />
         <bt:Image id="Icon.cubic.32" DefaultValue="https://localhost:3000/assets/cubic-32.png" />
         <bt:Image id="Icon.cubic.80" DefaultValue="https://localhost:3000/assets/cubic-80.png" />
@@ -397,6 +418,8 @@
         <bt:String id="ConvertId.Label" DefaultValue="Идентификатор"><bt:Override Locale="en-US" Value="ID" /></bt:String>
         <bt:String id="ConvertIdDigits.Label" DefaultValue="По цифри"><bt:Override Locale="en-US" Value="Digit by digit" /></bt:String>
         <bt:String id="Group.Other" DefaultValue="Дати и номера"><bt:Override Locale="en-US" Value="Dates and IDs" /></bt:String>
+        <bt:String id="CheckCompany.Label" DefaultValue="Фирма"><bt:Override Locale="en-US" Value="Company" /></bt:String>
+        <bt:String id="Group.Company" DefaultValue="Фирми"><bt:Override Locale="en-US" Value="Companies" /></bt:String>
         <bt:String id="Tab.Label" DefaultValue="Цифри с думи"><bt:Override Locale="en-US" Value="Numbers to Words" /></bt:String>
         <bt:String id="GetStarted.Title" DefaultValue="Цифри с думи е готов"><bt:Override Locale="en-US" Value="Numbers to Words is ready" /></bt:String>
       </bt:ShortStrings>
@@ -421,6 +444,7 @@
         <bt:String id="ConvertTime.Tip" DefaultValue="Изписва маркираното число с думи като „Час“ и го добавя в скоби след него. (Ctrl+Alt+Shift+T)"><bt:Override Locale="en-US" Value="Writes the selected number in words as &quot;Time&quot; and adds it in brackets after it. (Ctrl+Alt+Shift+T)" /></bt:String>
         <bt:String id="ConvertId.Tip" DefaultValue="Изписва маркираното число с думи като „Идентификатор“ и го добавя в скоби след него. (Ctrl+Alt+Shift+I)"><bt:Override Locale="en-US" Value="Writes the selected number in words as &quot;ID&quot; and adds it in brackets after it. (Ctrl+Alt+Shift+I)" /></bt:String>
         <bt:String id="ConvertIdDigits.Tip" DefaultValue="Изписва маркираното число с думи като „По цифри“ и го добавя в скоби след него."><bt:Override Locale="en-US" Value="Writes the selected number in words as &quot;Digit by digit&quot; and adds it in brackets after it." /></bt:String>
+        <bt:String id="CheckCompany.Tip" DefaultValue="Проверява в Търговския регистър фирмата с ЕИК под курсора: име, седалище и представляващи."><bt:Override Locale="en-US" Value="Checks the company with the UIC at the cursor in the Bulgarian Trade Register: name, seat and representatives." /></bt:String>
         <bt:String id="GetStarted.Desc" DefaultValue="Маркирайте число и натиснете бутон от раздела „Цифри с думи“."><bt:Override Locale="en-US" Value="Select a number and press a button on the Numbers to Words tab." /></bt:String>
       </bt:LongStrings>
     </Resources>

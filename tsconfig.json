@@ -20,6 +20,7 @@
     "src",
     "test",
     "scripts",
+    "worker",
     "vite.config.ts",
     "vitest.config.ts"
   ]

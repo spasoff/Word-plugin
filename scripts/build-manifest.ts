@@ -6,7 +6,7 @@
  *   BASE_URL=https://example.com node scripts/build-manifest.ts [out.xml]
  */
 import { writeFileSync } from 'node:fs';
-import { APPLY_ACTION, APPLY_KEY, FORMATS, LANG_ACTIONS, type Format } from '../src/addin/formats.ts';
+import { APPLY_ACTION, APPLY_KEY, COMPANY_ACTION, FORMATS, LANG_ACTIONS, type Format } from '../src/addin/formats.ts';
 
 const BASE = (process.env.BASE_URL ?? 'https://localhost:3000').replace(/\/$/, '');
 const OUT = process.argv[2] ?? 'manifest.xml';
@@ -99,6 +99,13 @@ const groups = [
   group('Money', 'Пари', 'Money', 'eur', pick('eur', 'bgn', 'usd')),
   group('Measures', 'Мерки', 'Measures', 'sqm', pick('meter', 'sqm', 'cubic', 'decare')),
   group('Other', 'Дати и номера', 'Dates and IDs', 'date', pick('date', 'time', 'id', 'idDigits')),
+  group('Company', 'Фирми', 'Companies', 'company', [
+    button({
+      id: COMPANY_ACTION, icon: 'company', bg: 'Фирма', en: 'Company', action: COMPANY_ACTION,
+      tipBg: 'Проверява в Търговския регистър фирмата с ЕИК под курсора: име, седалище и представляващи.',
+      tipEn: 'Checks the company with the UIC at the cursor in the Bulgarian Trade Register: name, seat and representatives.',
+    }),
+  ]),
 ];
 
 const tabLabel = str(shortStrings, 'Tab.Label', 'Цифри с думи', 'Numbers to Words');
