@@ -1,7 +1,8 @@
 /* global Word */
 import {
-  bracketed, convert, currencyAffixes, currencyName, findNumberAt, insertionOffset, isCurrency, suggestKind,
-  type CurrencyPosition, type CurrencyPrefix, type Kind, type Lang,
+  bracketed, convert, currencyAffixes, currencyName, findNumberAt, insertionOffset, isCurrency, percentAffixes,
+  percentParts, suggestKind,
+  type CurrencyPosition, type CurrencyPrefix, type Kind, type Lang, type SignPosition,
 } from '../core';
 
 /** Settings → Currency. */
@@ -11,6 +12,23 @@ export interface CurrencyOptions {
   position?: CurrencyPosition;
   /** Write the currency name after the brackets. */
   name: boolean;
+}
+
+/** Settings → Percent. */
+export interface PercentOptions {
+  /** Write "%" next to the number. */
+  sign: boolean;
+  position?: SignPosition;
+  /** Write the word after the brackets instead of inside them: "15% (петнадесет) процента". */
+  word: boolean;
+}
+
+export interface ConvertOptions { currency?: CurrencyOptions; percent?: PercentOptions }
+
+/** The words that go inside the brackets. */
+function wordsFor(text: string, kind: Kind, lang: Lang, options: ConvertOptions): string {
+  if (kind === 'percent' && options.percent?.word) return percentParts(text, lang).number;
+  return convert(text, kind, lang);
 }
 
 export interface Target {
@@ -123,8 +141,10 @@ async function textAround(ctx: Word.RequestContext, range: Word.Range): Promise<
   }
 }
 
-export function preview(text: string, kind: Kind, lang: Lang): string {
-  return convert(text, kind, lang);
+/** What the pane shows before applying: "(words)", plus the word that goes after the brackets. */
+export function preview(text: string, kind: Kind, lang: Lang, options: ConvertOptions = {}): string {
+  const words = `(${wordsFor(text, kind, lang, options)})`;
+  return kind === 'percent' && options.percent?.word ? `${words} ${percentParts(text, lang).unit}` : words;
 }
 
 export function suggestion(target: Target, lastKind: Kind | undefined, lang: Lang): Kind {
@@ -134,11 +154,11 @@ export function suggestion(target: Target, lastKind: Kind | undefined, lang: Lan
 /**
  * Converts the selected number, or the number under the cursor, and inserts " (words)" right
  * after it, notarial style: "39 024,83 евро" -> "39 024,83 (тридесет и девет хиляди … евроцента) евро".
- * For a currency, `currency` may add a sign or code before or after the number and the name after the brackets.
+ * For a currency or a percentage, `options` may add a sign or code before or after the number and a word after the brackets.
  * Leaves the cursor after what was inserted. `kind` may be a function of the target, for "Apply".
  */
 export async function convertTarget(
-  kind: Kind | ((t: Target) => Kind), lang: Lang, currency: CurrencyOptions = { prefix: 'none', name: false },
+  kind: Kind | ((t: Target) => Kind), lang: Lang, options: ConvertOptions = {},
 ): Promise<Kind> {
   return Word.run(async (ctx) => {
     const target = await locate(ctx);
@@ -150,7 +170,8 @@ export async function convertTarget(
     if (target.ambiguous) throw new Error(AMBIGUOUS_MESSAGE[lang](target.text));
     const { text, range } = target;
     const chosen = typeof kind === 'function' ? kind(target) : kind;
-    const words = convert(text, chosen, lang);
+    const words = wordsFor(text, chosen, lang, options);
+    const { currency, percent } = options;
 
     // Find the part that ends right after the number (before a unit such as "евро").
     const offset = insertionOffset(text);
@@ -170,7 +191,17 @@ export async function convertTarget(
     }
 
     let affixes = { prefix: '', marker: '', suffix: '' };
-    if (isCurrency(chosen) && (currency.prefix !== 'none' || currency.name)) {
+    if (chosen === 'percent' && percent && (percent.sign || percent.word)) {
+      const around = await textAround(ctx, anchor);
+      affixes = percentAffixes({
+        sign: percent.sign,
+        position: percent.position,
+        word: percent.word ? percentParts(text, lang).unit : '',
+        number: numberText,
+        before: around.before + (narrowed ? '' : text.slice(0, lead)),
+        after: (narrowed ? '' : text.slice(offset)) + around.after,
+      });
+    } else if (isCurrency(chosen) && currency && (currency.prefix !== 'none' || currency.name)) {
       const around = await textAround(ctx, anchor);
       affixes = currencyAffixes({
         kind: chosen,

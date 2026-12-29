@@ -1,4 +1,4 @@
-import type { CurrencyPosition, CurrencyPrefix, Kind, Lang } from '../core';
+import type { CurrencyPosition, CurrencyPrefix, Kind, Lang, SignPosition } from '../core';
 
 /**
  * Settings shared by the ribbon, the shortcuts and the task pane.
@@ -12,10 +12,12 @@ export type DefaultKind = 'last' | Kind;
 interface State {
   lastKind?: Kind; lang: Lang; defaultKind: DefaultKind; offerChoice: boolean;
   currencyPrefix: CurrencyPrefix; currencyPosition: CurrencyPosition; currencyName: boolean;
+  percentSign: boolean; percentPosition: SignPosition; percentWord: boolean;
 }
 
 const DEFAULTS: State = {
   lang: 'bg', defaultKind: 'last', offerChoice: true, currencyPrefix: 'none', currencyPosition: 'before', currencyName: true,
+  percentSign: true, percentPosition: 'after', percentWord: true,
 };
 
 function read(): State {
@@ -50,6 +52,15 @@ export const state = {
   /** Write the currency name after the brackets: "… (…) евро". */
   get currencyName(): boolean { return read().currencyName; },
   set currencyName(on: boolean) { write({ currencyName: on }); },
+  /** Write "%" next to the number: "15% (…)". */
+  get percentSign(): boolean { return read().percentSign; },
+  set percentSign(on: boolean) { write({ percentSign: on }); },
+  /** The "%" goes before or after the number: "%15" / "15%". */
+  get percentPosition(): SignPosition { return read().percentPosition; },
+  set percentPosition(position: SignPosition) { write({ percentPosition: position }); },
+  /** Write the word after the brackets instead of inside them: "15% (петнадесет) процента". */
+  get percentWord(): boolean { return read().percentWord; },
+  set percentWord(on: boolean) { write({ percentWord: on }); },
   get defaultKind(): DefaultKind { return read().defaultKind; },
   set defaultKind(kind: DefaultKind) { write({ defaultKind: kind }); },
   /** The format to fall back on for a bare number. */

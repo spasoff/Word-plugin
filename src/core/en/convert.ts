@@ -36,9 +36,20 @@ function counted(int: string, noun: Noun): string {
   return `${integerToWords(int)} ${int === '1' ? noun.one : noun.many}`;
 }
 
+/** A measured amount as the number and its unit, so the unit can also stand outside the brackets. */
+function measureParts(p: ParsedNumber, noun: Noun): { number: string; unit: string } {
+  if (!p.frac) return { number: sign(p) + integerToWords(p.int), unit: p.int === '1' ? noun.one : noun.many };
+  return { number: sign(p) + decimalToWords(p.int, p.frac), unit: noun.many };
+}
+
 function measure(p: ParsedNumber, noun: Noun): string {
-  if (!p.frac) return sign(p) + counted(p.int, noun);
-  return `${sign(p)}${decimalToWords(p.int, p.frac)} ${noun.many}`;
+  const m = measureParts(p, noun);
+  return `${m.number} ${m.unit}`;
+}
+
+/** "15" -> "петнадесет" + "процента" (or the English words), for "15% (петнадесет) процента". */
+export function percentPartsEn(text: string): { number: string; unit: string } {
+  return measureParts(parseNumber(text), MEASURES.percent);
 }
 
 function money(p: ParsedNumber, c: { main: Noun; sub: Noun }): string {

@@ -2,12 +2,14 @@
 import './taskpane.css';
 import {
   CURRENCIES, CURRENCY_POSITIONS, CURRENCY_PREFIXES, ConversionError,
-  type CurrencyPosition, type CurrencyPrefix, type Kind, type Lang,
+  SIGN_POSITIONS, type CurrencyPosition, type CurrencyPrefix, type Kind, type Lang, type SignPosition,
 } from '../core';
 import { APPLY_ACTION, FORMATS, LANG_ACTIONS, RIBBON, TOGGLE_LANG_ACTION, defaultShortcuts, formatOf } from './formats';
 import { comboFromEvent, conflicts, currentShortcuts, saveShortcuts, shortcutsSupported } from './shortcuts';
 import { state, type DefaultKind } from './state';
-import { AMBIGUOUS_MESSAGE, convertTarget, preview, readTarget, selectChoice, suggestion, type Target } from './word';
+import {
+  AMBIGUOUS_MESSAGE, convertTarget, preview, readTarget, selectChoice, suggestion, type ConvertOptions, type Target,
+} from './word';
 
 declare const __BUILD__: string;
 
@@ -65,6 +67,11 @@ const UI = {
     currencyPositions: { before: 'Преди числото', after: 'След числото' },
     currencyPrefixes: { none: 'Нищо', sign: (s: string) => `Знак (${s})`, code: (c: string) => `Код (${c})` },
     currencyName: 'Име на валутата след скобите',
+    percent: 'Процент',
+    percentSign: 'Знак %',
+    percentPosition: 'Място на знака',
+    percentWord: 'Думата „процента“ след скобите',
+    percentHint: 'Вкл.: 15% (петнадесет) процента. Изкл.: думата остава в скобите – 15% (петнадесет процента). Знак или дума, които вече са написани до числото, не се добавят втори път.',
     currencyHint: 'Важи за всички валути и езици. Ако знакът, кодът или името вече са написани до числото, не се добавят втори път.',
   },
   en: {
@@ -98,6 +105,11 @@ const UI = {
     currencyPositions: { before: 'Before the number', after: 'After the number' },
     currencyPrefixes: { none: 'Nothing', sign: (s: string) => `Sign (${s})`, code: (c: string) => `Code (${c})` },
     currencyName: 'Currency name after the brackets',
+    percent: 'Percent',
+    percentSign: '% sign',
+    percentPosition: 'Place of the sign',
+    percentWord: 'The word "percent" after the brackets',
+    percentHint: 'On: 15% (fifteen) percent. Off: the word stays inside the brackets – 15% (fifteen percent). A sign or word already written next to the number is not added again.',
     currencyHint: 'Applies to all currencies and languages. A sign, code or name already written next to the number is not added again.',
   },
 };
@@ -124,12 +136,18 @@ function setStatus(id: string, text: string, isError = false): void {
   el.className = isError ? 'status error' : 'status';
 }
 
+/** Settings → Currency and Percent, as the conversion needs them. */
+function convertOptions(): ConvertOptions {
+  return {
+    currency: { prefix: state.currencyPrefix, position: state.currencyPosition, name: state.currencyName },
+    percent: { sign: state.percentSign, position: state.percentPosition, word: state.percentWord },
+  };
+}
+
 /** Runs a conversion from the ribbon, a shortcut or the pane, and remembers the format. */
 async function run(kind: Kind | ((t: Target) => Kind)): Promise<void> {
   try {
-    state.lastKind = await convertTarget(kind, state.lang, {
-      prefix: state.currencyPrefix, position: state.currencyPosition, name: state.currencyName,
-    });
+    state.lastKind = await convertTarget(kind, state.lang, convertOptions());
     setStatus('status', t().done);
   } catch (err) {
     setStatus('status', message(err), true);
@@ -237,7 +255,7 @@ function renderSuggestion(): void {
   } else {
     $('selected').textContent = currentText.trim();
     try {
-      out.textContent = `(${preview(currentText, currentKind, state.lang)})`;
+      out.textContent = preview(currentText, currentKind, state.lang, convertOptions());
       out.className = 'preview';
       apply.disabled = false;
     } catch (err) {
@@ -279,6 +297,18 @@ function renderSettings(): void {
   $('choice-hint').textContent = s.choiceHint;
   ($('offer-choice') as HTMLInputElement).checked = state.offerChoice;
   $('default-hint').textContent = s.defaultHint;
+  $('percent-label').textContent = s.percent;
+  $('percent-sign-text').textContent = s.percentSign;
+  $('percent-position-label').textContent = s.percentPosition;
+  $('percent-word-text').textContent = s.percentWord;
+  $('percent-hint').textContent = s.percentHint;
+  ($('percent-sign') as HTMLInputElement).checked = state.percentSign;
+  ($('percent-word') as HTMLInputElement).checked = state.percentWord;
+  const percentPosition = $('percent-position') as HTMLSelectElement;
+  percentPosition.replaceChildren(
+    ...SIGN_POSITIONS.map((p) => new Option(s.currencyPositions[p], p, false, p === state.percentPosition)),
+  );
+  percentPosition.disabled = !state.percentSign;
   $('currency-label').textContent = s.currency;
   $('currency-prefix-label').textContent = s.currencyPrefix;
   $('currency-name-text').textContent = s.currencyName;
@@ -426,6 +456,15 @@ async function initPane(): Promise<void> {
   });
   ($('currency-prefix') as HTMLSelectElement).addEventListener('change', (e) => {
     state.currencyPrefix = (e.target as HTMLSelectElement).value as CurrencyPrefix;
+  });
+  ($('percent-sign') as HTMLInputElement).addEventListener('change', (e) => {
+    state.percentSign = (e.target as HTMLInputElement).checked;
+  });
+  ($('percent-position') as HTMLSelectElement).addEventListener('change', (e) => {
+    state.percentPosition = (e.target as HTMLSelectElement).value as SignPosition;
+  });
+  ($('percent-word') as HTMLInputElement).addEventListener('change', (e) => {
+    state.percentWord = (e.target as HTMLInputElement).checked;
   });
   ($('currency-position') as HTMLSelectElement).addEventListener('change', (e) => {
     state.currencyPosition = (e.target as HTMLSelectElement).value as CurrencyPosition;

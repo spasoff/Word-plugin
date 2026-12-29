@@ -19,6 +19,10 @@ export const KINDS: Kind[] = [
   'date', 'time', 'fraction', 'fractionOver', 'id', 'idDigits',
 ];
 
+/** Where a sign such as "€" or "%" goes relative to the number. */
+export type SignPosition = 'before' | 'after';
+export const SIGN_POSITIONS: SignPosition[] = ['before', 'after'];
+
 /** Noun forms used after a number. */
 export interface Noun {
   one: string;   // after exactly 1

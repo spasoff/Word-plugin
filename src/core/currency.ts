@@ -1,5 +1,5 @@
 import { kindFromUnit } from './cursor';
-import type { Kind } from './types';
+import { SIGN_POSITIONS, type Kind, type SignPosition } from './types';
 
 export type CurrencyKind = 'eur' | 'bgn' | 'usd';
 
@@ -8,8 +8,8 @@ export type CurrencyPrefix = 'none' | 'sign' | 'code';
 export const CURRENCY_PREFIXES: CurrencyPrefix[] = ['none', 'sign', 'code'];
 
 /** Where that sign or code goes: "€100" / "100 €". */
-export type CurrencyPosition = 'before' | 'after';
-export const CURRENCY_POSITIONS: CurrencyPosition[] = ['before', 'after'];
+export type CurrencyPosition = SignPosition;
+export const CURRENCY_POSITIONS = SIGN_POSITIONS;
 
 /** The same for every language. A currency without a sign of its own (BGN) gets nothing for 'sign'. */
 export const CURRENCIES: Record<CurrencyKind, { code: string; sign?: string }> = {

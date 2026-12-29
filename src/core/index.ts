@@ -1,11 +1,12 @@
-import { convertBg, currencyNameBg } from './bg/convert';
+import { convertBg, currencyNameBg, percentPartsBg } from './bg/convert';
 import type { CurrencyKind } from './currency';
-import { convertEn, currencyNameEn } from './en/convert';
+import { convertEn, currencyNameEn, percentPartsEn } from './en/convert';
 import type { Kind, Lang } from './types';
 
 export { ConversionError, parseNumber } from './parse';
-export type { Kind, Lang } from './types';
-export { KINDS, bracketed } from './types';
+export type { Kind, Lang, SignPosition } from './types';
+export { KINDS, SIGN_POSITIONS, bracketed } from './types';
+export { percentAffixes } from './percent';
 export { findNumberAt, kindFromUnit, type NumberSpan } from './cursor';
 export {
   CURRENCIES, CURRENCY_POSITIONS, CURRENCY_PREFIXES, currencyAffixes, isCurrency,
@@ -16,12 +17,13 @@ import { kindFromUnit } from './cursor';
 interface Language {
   convert: (text: string, kind: Kind) => string;
   currencyName: (text: string, kind: CurrencyKind) => string;
+  percentParts: (text: string) => { number: string; unit: string };
 }
 
 /** Adding a language = adding one entry here. */
 const LANGUAGES: Record<Lang, Language> = {
-  bg: { convert: convertBg, currencyName: currencyNameBg },
-  en: { convert: convertEn, currencyName: currencyNameEn },
+  bg: { convert: convertBg, currencyName: currencyNameBg, percentParts: percentPartsBg },
+  en: { convert: convertEn, currencyName: currencyNameEn, percentParts: percentPartsEn },
 };
 
 /** Converts the selected text to words. Throws ConversionError with a user-facing message. */
@@ -32,6 +34,11 @@ export function convert(text: string, kind: Kind, lang: Lang = 'bg'): string {
 /** The currency name written after the brackets, agreeing with the amount: "лев" / "лева". */
 export function currencyName(text: string, kind: CurrencyKind, lang: Lang = 'bg'): string {
   return LANGUAGES[lang].currencyName(text, kind);
+}
+
+/** A percentage as the number in words and the word for "percent": "петнадесет" + "процента". */
+export function percentParts(text: string, lang: Lang = 'bg'): { number: string; unit: string } {
+  return LANGUAGES[lang].percentParts(text);
 }
 
 /**
