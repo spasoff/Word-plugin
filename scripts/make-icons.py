@@ -15,6 +15,7 @@ ICONS = {
     "eur": ("€", GOLD), "bgn": ("лв", GOLD), "usd": ("$", GOLD),
     "meter": ("м", TEAL), "sqm": ("м²", TEAL), "cubic": ("м³", TEAL), "decare": ("дка", TEAL),
     "date": ("31", PLUM), "time": ("ч", PLUM), "id": ("#", PLUM), "idDigits": ("1·2", PLUM),
+    "company": ("ЕИК", TEAL),
 }
 
 def draw(glyph, bg, size):

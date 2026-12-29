@@ -77,3 +77,18 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--gold); out
 .choices button:hover { background: #fff8e6; }
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; cursor: pointer; }
 .switch-row input { width: 36px; height: 20px; accent-color: var(--navy); cursor: pointer; }
+
+/* Company check */
+.wide { width: 100%; font-weight: 600; color: var(--navy); border-color: var(--teal); }
+.wide:hover { background: #eef6f5; }
+.card.company { border-left-color: var(--teal); }
+.card.company h2 { margin: 0; }
+.small-icon { width: 24px; height: 24px; font-size: 14px; line-height: 1; }
+.fact { border-top: 1px solid var(--line); padding: 8px 0; }
+.fact-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.fact-label { font-size: 11px; color: var(--muted); }
+.match { font-size: 11px; white-space: nowrap; }
+.match.ok { color: var(--ok); }
+.match.miss { color: var(--error); }
+.fact-body { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }
+.fact-value { font-family: Georgia, "Times New Roman", serif; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }

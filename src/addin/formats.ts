@@ -39,6 +39,8 @@ export const FORMATS: Format[] = [
 export const APPLY_ACTION = 'ApplySuggestion';
 export const APPLY_KEY = 'A';
 export const TOGGLE_LANG_ACTION = 'ToggleLanguage';
+/** Looks the ЕИК at the cursor up in the Trade Register. */
+export const COMPANY_ACTION = 'CheckCompany';
 
 /** Ribbon language buttons: the one for the current language is greyed out (= selected). */
 export const LANG_ACTIONS = { bg: 'SetLanguageBg', en: 'SetLanguageEn' } as const;

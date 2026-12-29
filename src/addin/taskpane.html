@@ -31,6 +31,15 @@
         <p id="status" class="status" role="status"></p>
       </section>
       <div id="formats" class="tiles"></div>
+      <button id="company-button" class="secondary wide">Фирма по ЕИК</button>
+      <section id="company-card" class="card company" aria-live="polite" hidden>
+        <div class="card-head">
+          <h2 id="company-title">Търговски регистър</h2>
+          <button id="company-close" class="icon-button small-icon" aria-label="Затвори">×</button>
+        </div>
+        <div id="company-body"></div>
+        <p id="company-status" class="status" role="status"></p>
+      </section>
     </div>
 
     <div id="settings-view" hidden>

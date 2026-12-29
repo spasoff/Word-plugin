@@ -1,5 +1,6 @@
 /* global Word */
 import { bracketed, convert, findNumberAt, insertionOffset, suggestKind, type Kind, type Lang } from '../core';
+import { findEikAt, findEiks, type EikSpan } from '../core/eik';
 
 export interface Target {
   /** The text to convert: the selection, or the number under the cursor. */
@@ -138,5 +139,40 @@ export async function convertTarget(kind: Kind | ((t: Target) => Kind), lang: La
     inserted.select(Word.SelectionMode.end);
     await ctx.sync();
     return chosen;
+  });
+}
+
+/** A company number found in the document, with the paragraph it stands in. */
+export interface EikTarget extends EikSpan { paragraph: string }
+
+/**
+ * The ЕИК to check: a number inside the selection, otherwise the one at the cursor or written
+ * after "ЕИК" / "БУЛСТАТ" in the cursor's paragraph. Null when there is none.
+ */
+export async function readEik(): Promise<EikTarget | null> {
+  return Word.run(async (ctx) => {
+    const selection = ctx.document.getSelection();
+    const paragraph = selection.paragraphs.getFirst();
+    const before = paragraph.getRange(Word.RangeLocation.start).expandTo(selection.getRange(Word.RangeLocation.start));
+    selection.load('text,isEmpty');
+    paragraph.load('text');
+    before.load('text');
+    await ctx.sync();
+    if (!selection.isEmpty) {
+      const inSelection = findEiks(selection.text);
+      const pick = inSelection.find((s) => s.valid) ?? inSelection[0];
+      if (pick) return { ...pick, paragraph: paragraph.text };
+    }
+    const span = findEikAt(paragraph.text, before.text.length);
+    return span ? { ...span, paragraph: paragraph.text } : null;
+  });
+}
+
+/** Puts text at the cursor (after the selection, which is kept) and leaves the cursor behind it. */
+export async function insertAtCursor(text: string): Promise<void> {
+  await Word.run(async (ctx) => {
+    const inserted = ctx.document.getSelection().insertText(text, Word.InsertLocation.after);
+    inserted.select(Word.SelectionMode.end);
+    await ctx.sync();
   });
 }

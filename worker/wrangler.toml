@@ -1,0 +1,8 @@
+name = "eik-lookup"
+main = "index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+# Pages that may call the Worker: the published add-in and the local dev server.
+ALLOWED_ORIGINS = "https://spasoff.github.io,https://localhost:3000"

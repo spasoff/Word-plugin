@@ -1,7 +1,8 @@
 /* global Office */
 import './taskpane.css';
 import { ConversionError, type Kind, type Lang } from '../core';
-import { APPLY_ACTION, FORMATS, LANG_ACTIONS, RIBBON, TOGGLE_LANG_ACTION, defaultShortcuts, formatOf } from './formats';
+import { APPLY_ACTION, COMPANY_ACTION, FORMATS, LANG_ACTIONS, RIBBON, TOGGLE_LANG_ACTION, defaultShortcuts, formatOf } from './formats';
+import { checkCompany, initCompanyView } from './companyView';
 import { comboFromEvent, conflicts, currentShortcuts, saveShortcuts, shortcutsSupported } from './shortcuts';
 import { state, type DefaultKind } from './state';
 import { AMBIGUOUS_MESSAGE, convertTarget, preview, readTarget, selectChoice, suggestion, type Target } from './word';
@@ -135,6 +136,15 @@ function registerActions(): void {
   };
   for (const f of FORMATS) Office.actions.associate(f.action, wrap(() => run(f.kind)));
   Office.actions.associate(APPLY_ACTION, wrap(applySuggestion));
+  Office.actions.associate(COMPANY_ACTION, wrap(async () => {
+    // The answer is shown in the pane, so open it first.
+    try {
+      await Office.addin.showAsTaskpane();
+    } catch {
+      /* not supported here: the pane may already be open */
+    }
+    await checkCompany();
+  }));
   Office.actions.associate(TOGGLE_LANG_ACTION, wrap(async () => {
     state.lang = state.lang === 'bg' ? 'en' : 'bg';
     await syncRibbon();
@@ -366,6 +376,7 @@ async function initPane(): Promise<void> {
   if (!document.getElementById('app')) return;
   shortcutMap = await currentShortcuts();
   renderAll();
+  initCompanyView();
   $('settings-toggle').addEventListener('click', toggleSettings);
   $('apply').addEventListener('click', () => {
     if (currentKind) void run(currentKind).then(refresh, () => undefined);

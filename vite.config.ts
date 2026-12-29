@@ -14,7 +14,11 @@ const versionFile: Plugin = {
 };
 
 export default defineConfig(async ({ command }) => ({
-  define: { __BUILD__: JSON.stringify(BUILD) },
+  define: {
+    __BUILD__: JSON.stringify(BUILD),
+    // Address of the company lookup service (worker/). Empty = the check is switched off.
+    __LOOKUP_URL__: JSON.stringify(process.env.LOOKUP_URL ?? ''),
+  },
   plugins: [versionFile],
   root: 'src/addin',
   publicDir: '../../public',
